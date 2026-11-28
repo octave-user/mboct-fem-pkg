@@ -86,6 +86,25 @@
 %! opt_eig.maxit = int32(100);
 %! omega = 2 * pi * linspace(param.fmin, param.fmax, param.num_freq);
 %! [sol_eig, Phi, ~] = fem_sol_modal(mesh, dof_map, mat_ass, param.N, opt_linsol, opt_eig);
+%! sol_eig.vel = sol_eig.def;
+%! for i=1:size(sol_eig.def, 3)
+%!   sol_eig.vel(:, :, i) *= imag(sol_eig.lambda(i));
+%! endfor
+%! sol_eig.Wkin = fem_ass_matrix(mesh, ...
+%!                               dof_map, ...
+%!                               [FEM_SCA_KINETIC_ENERGY_RE], ...
+%!                               load_case_dyn, ...
+%!                               sol_eig);
+%! sol_eig.Wkin2 = zeros(1, size(sol_eig.vel, 3));
+%! for i=1:size(sol_eig.vel, 3)
+%!   Udot = zeros(dof_map.totdof, 1);
+%!   for j=1:6
+%!     idx_act_dof = dof_map.ndof(:, j) > 0;
+%!     Udot(dof_map.ndof(idx_act_dof, j)) = sol_eig.vel(idx_act_dof, j, i);
+%!   endfor
+%!   sol_eig.Wkin2(i) = 0.5 * Udot.' * mat_ass.M * Udot;
+%! endfor
+%! assert_simple(sol_eig.Wkin, sol_eig.Wkin2, eps^0.9 * norm(sol_eig.Wkin2));
 %! opt_post.elem_types = {"beam2"};
 %! Freact = complex(zeros(columns(dof_map.edof.joints), columns(mat_ass.R), rows(dof_map.edof.joints), numel(omega)));
 %! opt_factor.number_of_threads = mbdyn_solver_num_threads_default();

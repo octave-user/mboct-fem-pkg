@@ -1,0 +1,88 @@
+## fem_tests.m:01
+%!test
+%! try
+%! ## TEST 1
+%! close all;
+%! scale_stat = 1;
+%! scale_eig = 250e-3;
+%! material.E = 210000e6;
+%! material.nu = 0.3;
+%! material.rho = 7850;
+%! Fy = 15000;
+%! dt = 0.0001;
+%! t = 0:dt:0.1;
+%! tol = 1e-3;
+%! h = 10e-3 / 2;
+%! geometry.l = 1000e-3;
+%! geometry.w = 10e-3;
+%! geometry.h = 50e-3;
+%! A = geometry.w * geometry.h;
+%! Wz = geometry.h * geometry.w^2 / 6;
+%! Iz = geometry.h * geometry.w^3 / 12;
+%! tauxx_max = -Fy * geometry.l / Wz;
+%! tauxy_mean = Fy / A;
+%! Uy = Fy * geometry.l^3 / (3 * material.E * Iz);
+%! mesh_size.num_elem_l = ceil(geometry.l / h);
+%! mesh_size.num_elem_w = ceil(geometry.w / h);
+%! mesh_size.num_elem_h = ceil(geometry.h / h);
+%! number_of_modes = 10;
+%! number_of_modes_disp = 3;
+%! plot_def = false;
+%! f = [ 0; Fy; 0 ];
+%! [mesh, load_case] = fem_pre_mesh_cube_create(geometry, mesh_size, material, f);
+%! [dof_map] = fem_ass_dof_map(mesh, load_case);
+%! [mat_ass.M, ...
+%!  mat_ass.D, ...
+%!  mat_ass.K, ...
+%!  mat_ass.R] = fem_ass_matrix(mesh, ...
+%!                              dof_map, ...
+%!                              [FEM_MAT_MASS, ...
+%!                               FEM_MAT_DAMPING, ...
+%!                               FEM_MAT_STIFFNESS, ...
+%!                               FEM_VEC_LOAD_CONSISTENT], ...
+%!                              load_case);
+%!
+%! [sol_stat] = fem_sol_static(mesh, dof_map, mat_ass);
+%! opt_tran = struct();
+%! tran_sol = fem_sol_transient_init(mat_ass.M, mat_ass.D, mat_ass.K, dt, opt_tran);
+%! U = Udot = Uddot = zeros(dof_map.totdof, numel(t));
+%! R = zeros(dof_map.totdof, 1);
+%! for i=1:columns(dof_map.ndof)
+%!   idx_act_dof = dof_map.ndof(:, i) > 0;
+%!   U(dof_map.ndof(idx_act_dof, i), 1) = sol_stat.def(idx_act_dof, i);
+%! endfor
+%! for i=2:numel(t)
+%!   [U(:, i), Udot(:, i), Uddot(:, i), res_err] = fem_sol_transient_step(U(:, i - 1), Udot(:, i - 1), Uddot(:, i - 1), R, tran_sol);
+%!   fprintf(stderr, "Step(%d): %g\n", i, res_err);
+%! endfor
+%! Wkin2 = Wkin = Wpot = zeros(1, numel(t));
+%! for i=1:numel(t)
+%!   Wkin(i) = 0.5 * Udot(:, i).' * mat_ass.M * Udot(:, i);
+%!   Wpot(i) = 0.5 * U(:, i).' * mat_ass.K * U(:, i);
+%!   sol_dyn.vel = zeros(rows(mesh.nodes), 6);
+%!   for j=1:6
+%!     idx_act_dof = dof_map.ndof(:, j) > 0;
+%!     sol_dyn.vel(idx_act_dof, j) = Udot(dof_map.ndof(idx_act_dof, j), i);
+%!   endfor
+%!   Wkin2(i) = fem_ass_matrix(mesh, ...
+%!                             dof_map, ...
+%!                             [FEM_SCA_KINETIC_ENERGY_RE], ...
+%!                             load_case, ...
+%!                             sol_dyn);
+%! endfor
+%! assert_simple(max(abs(Wkin + Wpot - Wpot(1))) < tol * Wpot(1));
+%! assert_simple(Wkin, Wkin2, eps^0.9 * max(Wkin));
+%! figure("visible", "off");
+%! hold on;
+%! plot(t, Wkin, "-;Wkin;r");
+%! plot(t, Wpot, "-;Wpot;b");
+%! plot(t, Wkin + Wpot, "-;Wkin + Wpot;k");
+%! xlabel("t [s]");
+%! ylabel("W [J]");
+%! grid minor on;
+%! title("energy balance");
+%! catch
+%!   gtest_error = lasterror();
+%!   gtest_fail(gtest_error, evalin("caller", "__file"));
+%!   rethrow(gtest_error);
+%! end_try_catch
