@@ -15954,6 +15954,7 @@ octave_scalar_map StructuralPostProc(const array<bool, ElementTypes::iGetNumType
 // PKG_ADD: autoload("FEM_VEC_COLL_STIFF_ACOUSTICS", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_VEC_COLL_MASS_FLUID_STRUCT", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_VEC_COLL_STIFF_FLUID_STRUCT", "__mboct_fem_pkg__.oct");
+// PKG_ADD: autoload("FEM_SCA_KINETIC_ENERGY_RE", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_SCA_EFFECTIVE_RADIATED_POWER_C", "__mboct_fem_pkg__.oct");
 
 // PKG_DEL: autoload("fem_ass_matrix", "__mboct_fem_pkg__.oct", "remove");
@@ -16023,6 +16024,7 @@ octave_scalar_map StructuralPostProc(const array<bool, ElementTypes::iGetNumType
 // PKG_DEL: autoload("FEM_VEC_COLL_STIFF_ACOUSTICS", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_VEC_COLL_MASS_FLUID_STRUCT", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_VEC_COLL_STIFF_FLUID_STRUCT", "__mboct_fem_pkg__.oct", "remove");
+// PKG_DEL: autoload("FEM_SCA_KINETIC_ENERGY_RE", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_SCA_EFFECTIVE_RADIATED_POWER_C", "__mboct_fem_pkg__.oct", "remove");
 
 DEFUN_DLD(fem_ass_dof_map, args, nargout,
