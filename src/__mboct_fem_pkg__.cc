@@ -1,4 +1,4 @@
-// Copyright (C) 2018(-2025) Reinhard <octave-user@a1.net>
+// Copyright (C) 2018(-2026) Reinhard <octave-user@a1.net>
 //
 // This program is free software; you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -1715,6 +1715,7 @@ public:
           case VEC_NO_ACOUSTIC_PART_VEL_RE:
           case SCA_NO_ACOUSTIC_PRESSURE_RE:
           case SCA_NO_THERMAL_TEMPERATURE_RE:
+          case SCA_G_KINETIC_ENERGY_RE:
           case VEC_G_STRUCT_INERTIA_M1_RE:
           case MAT_G_STRUCT_INERTIA_J_RE:
           case MAT_G_STRUCT_INERTIA_INV3_RE:
