@@ -8,10 +8,13 @@
 %! material.E = 210000e6;
 %! material.nu = 0.3;
 %! material.rho = 7850;
+%! D = [3e-2, 0.2e-2];
+%! f = [100, 2000];
+%! [material.alpha, material.beta] = fem_pre_mat_rayleigh_damping(D, f);
 %! Fy = 15000;
 %! dt = 0.0001;
 %! t = 0:dt:0.1;
-%! tol = 1e-3;
+%! tol = 2e-4;
 %! h = 10e-3 / 2;
 %! geometry.l = 1000e-3;
 %! geometry.w = 10e-3;
@@ -55,10 +58,11 @@
 %!   [U(:, i), Udot(:, i), Uddot(:, i), res_err] = fem_sol_transient_step(U(:, i - 1), Udot(:, i - 1), Uddot(:, i - 1), R, tran_sol);
 %!   fprintf(stderr, "Step(%d): %g\n", i, res_err);
 %! endfor
-%! Wkin2 = Wkin = Wpot = zeros(1, numel(t));
+%! Wkin2 = Wkin = Wpot = Pdiss = zeros(1, numel(t));
 %! for i=1:numel(t)
 %!   Wkin(i) = 0.5 * Udot(:, i).' * mat_ass.M * Udot(:, i);
 %!   Wpot(i) = 0.5 * U(:, i).' * mat_ass.K * U(:, i);
+%!   Pdiss(i) = Udot(:, i).' * mat_ass.D * Udot(:, i);
 %!   sol_dyn.vel = zeros(rows(mesh.nodes), 6);
 %!   for j=1:6
 %!     idx_act_dof = dof_map.ndof(:, j) > 0;
@@ -70,17 +74,20 @@
 %!                             load_case, ...
 %!                             sol_dyn);
 %! endfor
-%! assert_simple(max(abs(Wkin + Wpot - Wpot(1))) < tol * Wpot(1));
-%! assert_simple(Wkin, Wkin2, eps^0.9 * max(Wkin));
+%! Wdiss = cumtrapz(t, Pdiss);
 %! figure("visible", "off");
 %! hold on;
 %! plot(t, Wkin, "-;Wkin;r");
 %! plot(t, Wpot, "-;Wpot;b");
-%! plot(t, Wkin + Wpot, "-;Wkin + Wpot;k");
+%! plot(t, Wdiss, "-;Wdiss;g");
+%! plot(t, Wkin + Wpot, "-;Wkin + Wpot;m");
+%! plot(t, Wkin + Wpot + Wdiss, "-;Wkin + Wpot + Wdiss;k");
 %! xlabel("t [s]");
 %! ylabel("W [J]");
 %! grid minor on;
 %! title("energy balance");
+%! assert_simple(max(abs(Wkin + Wpot - (Wpot(1) - Wdiss))) < tol * Wpot(1));
+%! assert_simple(Wkin, Wkin2, eps^0.9 * max(Wkin));
 %! catch
 %!   gtest_error = lasterror();
 %!   gtest_fail(gtest_error, evalin("caller", "__file"));
