@@ -4784,56 +4784,61 @@ protected:
      }
 
      void PotentialEnergy(NDArray& Wpot, const NDArray& U) const {
-          const IntegrationRule& oIntegRule = GetIntegrationRule(FemMatrixType::MAT_MASS);
-          const octave_idx_type iNumDof = iGetNumDof(FemMatrixType::MAT_MASS);
-          const octave_idx_type iNumDir = oIntegRule.iGetNumDirections();
-          const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
-          const octave_idx_type iNumNodesMesh = U.dim1();
-          const octave_idx_type iNumDisp = X.rows();
-          ColumnVector rv(iNumDir);
-          const double rho = material->Density();
-          const octave_idx_type iNumNodes = X.columns();
+          if (oElemData.oGravity.g.columns() > 0) {
+               const IntegrationRule& oIntegRule = GetIntegrationRule(FemMatrixType::MAT_MASS);
+               const octave_idx_type iNumDof = iGetNumDof(FemMatrixType::MAT_MASS);
+               const octave_idx_type iNumDir = oIntegRule.iGetNumDirections();
+               const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
+               const octave_idx_type iNumNodesMesh = U.dim1();
+               const octave_idx_type iNumDisp = X.rows();
+               ColumnVector rv(iNumDir);
+               const double rho = material->Density();
+               const octave_idx_type iNumNodes = X.columns();
 
-          FEM_ASSERT(iNumDisp == 3);
-          FEM_ASSERT(oElemData.oGravity.g.rows() == iNumDisp);
-          FEM_ASSERT(oElemData.oGravity.g.columns() == iNumLoads);
-
-          Matrix J(iNumDir, iNumDir), H(iNumDisp, iNumDof);
-          ColumnVector Xe(iNumDof), Xil(iNumDisp);
-
-          for (octave_idx_type i = 0; i < oIntegRule.iGetNumEvalPoints(); ++i) {
-               const double alpha = oIntegRule.dGetWeight(i);
-
-               for (octave_idx_type j = 0; j < iNumDir; ++j) {
-                    rv.xelem(j) = oIntegRule.dGetPosition(i, j);
+               FEM_ASSERT(iNumDisp == 3);
+               FEM_ASSERT(oElemData.oGravity.g.rows() == iNumDisp);
+               
+               if (oElemData.oGravity.g.columns() != iNumLoads) {
+                    throw std::runtime_error("number of load cases does not match the solution (e.g. numel(load_case) ~= size(sol.def, 3))");
                }
 
-               const double detJ = Jacobian(rv, J);
+               Matrix J(iNumDir, iNumDir), H(iNumDisp, iNumDof);
+               ColumnVector Xe(iNumDof), Xil(iNumDisp);
 
-               DispInterpMatrix(rv, H);
+               for (octave_idx_type i = 0; i < oIntegRule.iGetNumEvalPoints(); ++i) {
+                    const double alpha = oIntegRule.dGetWeight(i);
 
-               for (octave_idx_type l = 0; l < iNumLoads; ++l) {
-                    for (octave_idx_type j = 0; j < iNumNodes; ++j) {
-                         for (octave_idx_type k = 0; k < iNumDisp; ++k) {
-                              FEM_ASSERT(nodes(j).value() > 0);
-                              FEM_ASSERT(nodes(j).value() <= U.dim1());
-                              Xe.xelem(iNumDisp * j + k) = X.xelem(iNumDisp * j + k) + U.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
-                         }
+                    for (octave_idx_type j = 0; j < iNumDir; ++j) {
+                         rv.xelem(j) = oIntegRule.dGetPosition(i, j);
                     }
 
-                    double Wl = 0.;
+                    const double detJ = Jacobian(rv, J);
 
-                    for (octave_idx_type i = 0; i < iNumDisp; ++i) {
-                         double HXe_i = 0.;
+                    DispInterpMatrix(rv, H);
 
-                         for (octave_idx_type j = 0; j < iNumDof; ++j) {
-                              HXe_i += H.xelem(i + iNumDisp * j) * Xe.xelem(j);
+                    for (octave_idx_type l = 0; l < iNumLoads; ++l) {
+                         for (octave_idx_type j = 0; j < iNumNodes; ++j) {
+                              for (octave_idx_type k = 0; k < iNumDisp; ++k) {
+                                   FEM_ASSERT(nodes(j).value() > 0);
+                                   FEM_ASSERT(nodes(j).value() <= U.dim1());
+                                   Xe.xelem(iNumDisp * j + k) = X.xelem(iNumDisp * j + k) + U.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
+                              }
                          }
 
-                         Wl -= oElemData.oGravity.g.xelem(i + iNumLoads * l) * HXe_i * rho * detJ * alpha;
-                    }
+                         double Wl = 0.;
 
-                    atomic_fetch_add_float(Wpot.xelem(l), Wl);
+                         for (octave_idx_type i = 0; i < iNumDisp; ++i) {
+                              double HXe_i = 0.;
+
+                              for (octave_idx_type j = 0; j < iNumDof; ++j) {
+                                   HXe_i += H.xelem(i + iNumDisp * j) * Xe.xelem(j);
+                              }
+
+                              Wl -= oElemData.oGravity.g.xelem(i + iNumLoads * l) * HXe_i * rho * detJ * alpha;
+                         }
+
+                         atomic_fetch_add_float(Wpot.xelem(l), Wl);
+                    }
                }
           }
 
