@@ -58,21 +58,23 @@
 %!   [U(:, i), Udot(:, i), Uddot(:, i), res_err] = fem_sol_transient_step(U(:, i - 1), Udot(:, i - 1), Uddot(:, i - 1), R, tran_sol);
 %!   fprintf(stderr, "Step(%d): %g\n", i, res_err);
 %! endfor
-%! Wkin2 = Wkin = Wpot = Pdiss = zeros(1, numel(t));
+%! Wkin2 = Wpot2 = Wkin = Wpot = Pdiss = zeros(1, numel(t));
 %! for i=1:numel(t)
 %!   Wkin(i) = 0.5 * Udot(:, i).' * mat_ass.M * Udot(:, i);
 %!   Wpot(i) = 0.5 * U(:, i).' * mat_ass.K * U(:, i);
 %!   Pdiss(i) = Udot(:, i).' * mat_ass.D * Udot(:, i);
-%!   sol_dyn.vel = zeros(rows(mesh.nodes), 6);
+%!   sol_dyn.vel = sol_dyn.def = zeros(rows(mesh.nodes), 6);
 %!   for j=1:6
 %!     idx_act_dof = dof_map.ndof(:, j) > 0;
 %!     sol_dyn.vel(idx_act_dof, j) = Udot(dof_map.ndof(idx_act_dof, j), i);
+%!     sol_dyn.def(idx_act_dof, j) = U(dof_map.ndof(idx_act_dof, j), i);
 %!   endfor
-%!   Wkin2(i) = fem_ass_matrix(mesh, ...
-%!                             dof_map, ...
-%!                             [FEM_SCA_KINETIC_ENERGY_RE], ...
-%!                             load_case, ...
-%!                             sol_dyn);
+%!   [Wkin2(i), Wpot2(i)] = fem_ass_matrix(mesh, ...
+%!                                         dof_map, ...
+%!                                         [FEM_SCA_KINETIC_ENERGY_RE, ...
+%!                                          FEM_SCA_STRAIN_ENERGY_RE], ...
+%!                                         load_case, ...
+%!                                         sol_dyn);
 %! endfor
 %! Wdiss = cumtrapz(t, Pdiss);
 %! figure("visible", "off");
@@ -87,7 +89,8 @@
 %! grid minor on;
 %! title("energy balance");
 %! assert_simple(max(abs(Wkin + Wpot - (Wpot(1) - Wdiss))) < tol * Wpot(1));
-%! assert_simple(Wkin, Wkin2, eps^0.9 * max(Wkin));
+%! assert_simple(Wkin2, Wkin, eps^0.9 * max(Wkin));
+%! assert_simple(Wpot2, Wpot, eps^0.5 * max(Wpot));
 %! catch
 %!   gtest_error = lasterror();
 %!   gtest_fail(gtest_error, evalin("caller", "__file"));
