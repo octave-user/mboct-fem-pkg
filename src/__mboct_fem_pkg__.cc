@@ -8017,6 +8017,7 @@ private:
           case MAT_MASS:
           case MAT_MASS_SYM:
           case MAT_MASS_SYM_L:
+          case SCA_KINETIC_ENERGY_RE:
           case MAT_STIFFNESS_OMEGA:
           case MAT_STIFFNESS_OMEGA_DOT:
           case MAT_DAMPING_OMEGA:
@@ -8103,6 +8104,7 @@ public:
           case MAT_MASS:
           case MAT_MASS_SYM:
           case MAT_MASS_SYM_L:
+          case SCA_KINETIC_ENERGY_RE:
           case MAT_STIFFNESS_OMEGA:
           case MAT_STIFFNESS_OMEGA_DOT:
           case MAT_DAMPING_OMEGA:
@@ -8614,6 +8616,7 @@ private:
           case MAT_MASS:
           case MAT_MASS_SYM:
           case MAT_MASS_SYM_L:
+          case SCA_KINETIC_ENERGY_RE:
           case MAT_STIFFNESS_OMEGA:
           case MAT_STIFFNESS_OMEGA_DOT:
           case MAT_DAMPING_OMEGA:
@@ -8923,6 +8926,7 @@ private:
           case MAT_MASS:
           case MAT_MASS_SYM:
           case MAT_MASS_SYM_L:
+          case SCA_KINETIC_ENERGY_RE:
           case MAT_STIFFNESS_OMEGA:
           case MAT_STIFFNESS_OMEGA_DOT:
           case MAT_DAMPING_OMEGA:
