@@ -1425,6 +1425,8 @@ public:
           MAT_STIFFNESS_IM               = (44u << MAT_ID_SHIFT) | MAT_TYPE_MATRIX | DofMap::DO_STRUCTURAL,
           SCA_EFFECTIVE_RADIATED_POWER_C = (45u << MAT_ID_SHIFT) | MAT_TYPE_MATRIX | DofMap::DO_FLUID_STRUCT,
           SCA_KINETIC_ENERGY_RE          = (46u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY  | DofMap::DO_STRUCTURAL,
+          SCA_STRAIN_ENERGY_RE           = (47u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY  | DofMap::DO_STRUCTURAL,
+          SCA_POTENTIAL_ENERGY_RE        = (48u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY  | DofMap::DO_STRUCTURAL,
           VEC_COLL_MASS                  = MAT_MASS | MAT_COLL_PNT_OUTPUT,
           VEC_COLL_STIFFNESS             = MAT_STIFFNESS | MAT_COLL_PNT_OUTPUT,
           VEC_COLL_HEAT_CAPACITY         = MAT_HEAT_CAPACITY | MAT_COLL_PNT_OUTPUT,
@@ -1435,7 +1437,7 @@ public:
           VEC_COLL_STIFF_FLUID_STRUCT    = MAT_STIFFNESS_FLUID_STRUCT_RE | MAT_COLL_PNT_OUTPUT
      };
 
-     static constexpr unsigned MAT_TYPE_COUNT = 45u;
+     static constexpr unsigned MAT_TYPE_COUNT = 48u;
 
      static unsigned GetMatTypeIndex(FemMatrixType eMatType) {
           unsigned i = ((eMatType & static_cast<unsigned>(MAT_ID_MASK)) >> MAT_ID_SHIFT) - 1u;
@@ -1514,6 +1516,8 @@ public:
           VEC_NO_STRUCT_DISPLACEMENT_RE,     // nodal displacement vector field
           VEC_NO_STRUCT_VELOCITY_RE,         // nodal velocity vector field
           SCA_G_KINETIC_ENERGY_RE,           // total kinetic energy
+          SCA_G_STRAIN_ENERGY_RE,            // total strain energy
+          SCA_G_POTENTIAL_ENERGY_RE,         // total potential energy
           SCA_NO_ACOUSTIC_PART_VEL_POT_RE,   // nodal particle velocity potential scalar field
           SCA_NO_ACOUSTIC_PART_VEL_POT_P_RE, // first derivative of nodal particle velocity potential scalar field
           VEC_NO_ACOUSTIC_PART_VEL_RE,       // nodal particle velocity vector field
@@ -1678,7 +1682,7 @@ public:
           auto iter = nodalFieldsReal.find(Key<FieldTypeReal>{eFieldType, eElemType});
 
           if (iter == nodalFieldsReal.end()) {
-               throw std::runtime_error("post proc data: real field "s + szFieldName[eFieldType] + " not found in argument sol");
+               throw std::runtime_error("post proc data: real field "s + szFieldNameRe[eFieldType] + " not found in argument sol");
           }
 
           return iter->second;
@@ -1688,7 +1692,7 @@ public:
           auto iter = nodalFieldsComplex.find(Key<FieldTypeComplex>{eFieldType, eElemType});
 
           if (iter == nodalFieldsComplex.end()) {
-               throw std::runtime_error("post proc data: complex field "s + szFieldName[eFieldType] + " not found in argument sol");
+               throw std::runtime_error("post proc data: complex field "s + szFieldNameC[eFieldType] + " not found in argument sol");
           }
 
           return iter->second;
@@ -1716,6 +1720,8 @@ public:
           case SCA_NO_ACOUSTIC_PRESSURE_RE:
           case SCA_NO_THERMAL_TEMPERATURE_RE:
           case SCA_G_KINETIC_ENERGY_RE:
+          case SCA_G_STRAIN_ENERGY_RE:
+          case SCA_G_POTENTIAL_ENERGY_RE:
           case VEC_G_STRUCT_INERTIA_M1_RE:
           case MAT_G_STRUCT_INERTIA_J_RE:
           case MAT_G_STRUCT_INERTIA_INV3_RE:
@@ -1784,31 +1790,41 @@ private:
      std::unordered_map<Key<FieldTypeReal>, NDArray, Hash<FieldTypeReal> > nodalFieldsReal;
      std::unordered_map<Key<FieldTypeComplex>, ComplexNDArray, Hash<FieldTypeComplex> > nodalFieldsComplex;
      octave_idx_type iNumSteps;
-     static constexpr char szFieldName[FIELD_COUNT_RE][8] = {"def",
-                                                             "vel",
-                                                             "Wkin",
+     static constexpr char szFieldNameRe[FIELD_COUNT_RE][8] = {"def",
+                                                               "vel",
+                                                               "Wkin",
+                                                               "Wtau",
+                                                               "Wpot",
+                                                               "Phi",
+                                                               "PhiP",
+                                                               "v",
+                                                               "p",
+                                                               "v",
+                                                               "vn",
+                                                               "I",
+                                                               "P",
+                                                               "tau",
+                                                               "epsilon",
+                                                               "theta",
+                                                               "M1",
+                                                               "J",
+                                                               "Inv3",
+                                                               "Inv4",
+                                                               "Inv5",
+                                                               "Inv8",
+                                                               "Inv9",
+                                                               "n",
+                                                               "colloc",
+                                                               "surface",
+                                                               "omega"}; // FIXME: add missing field names
+     static constexpr char szFieldNameC[FIELD_COUNT_C][5] = {"def",
                                                              "Phi",
                                                              "PhiP",
                                                              "v",
                                                              "p",
                                                              "v",
                                                              "vn",
-                                                             "I",
-                                                             "P",
-                                                             "tau",
-                                                             "epsilon",
-                                                             "theta",
-                                                             "M1",
-                                                             "J",
-                                                             "Inv3",
-                                                             "Inv4",
-                                                             "Inv5",
-                                                             "Inv8",
-                                                             "Inv9",
-                                                             "n",
-                                                             "colloc",
-                                                             "surface",
-                                                             "omega"}; // FIXME: add missing field names
+                                                             "I"};
 };
 
 template <typename T>
@@ -1840,7 +1856,8 @@ struct PostProcFieldHelper<std::complex<double> > {
      }
 };
 
-constexpr char PostProcData::szFieldName[FIELD_COUNT_RE][8];
+constexpr char PostProcData::szFieldNameRe[FIELD_COUNT_RE][8];
+constexpr char PostProcData::szFieldNameC[FIELD_COUNT_C][5];
 
 class MatrixAss {
 public:
@@ -4334,7 +4351,15 @@ public:
                     break;
 
                case SCA_KINETIC_ENERGY_RE:
-                    KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), eMatType, oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
+                    KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
+                    break;
+
+               case SCA_STRAIN_ENERGY_RE:
+                    StrainEnergy(oSolution.GetField(PostProcData::SCA_G_STRAIN_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+                    break;
+
+               case SCA_POTENTIAL_ENERGY_RE:
+                    PotentialEnergy(oSolution.GetField(PostProcData::SCA_G_POTENTIAL_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
                     break;
 
                default:
@@ -4740,49 +4765,120 @@ protected:
 #endif
      }
 
-     void KineticEnergy(NDArray& Wkin, FemMatrixType eMatType, const NDArray& Udot) const {
+     void KineticEnergy(NDArray& Wkin, const NDArray& Udot) const {
           const octave_idx_type iNumDof = iGetNumDof(FemMatrixType::MAT_MASS);
-          const octave_idx_type iNumLoads = Udot.ndims() >= 3 ? Udot.dim3() : 1;
-          const octave_idx_type iNumNodes = nodes.numel();
-          const octave_idx_type iNumNodesMesh = Udot.dim1();
-
-          FEM_ASSERT(Udot.ndims() >= 2);
-          FEM_ASSERT(Udot.dim2() >= 3);
-          FEM_ASSERT(Udot.dim2() == 6);
-          FEM_ASSERT(iNumDof == 3 * iNumNodes);
-          FEM_ASSERT(Wkin.ndims() == 2);
-          FEM_ASSERT(Wkin.dim1() == 1);
-          FEM_ASSERT(Wkin.dim2() == iNumLoads);
-
           Matrix Me(iNumDof, iNumDof, 0.);
           MeshInfo info;
 
           MassMatrix(Me, info, FemMatrixType::MAT_MASS);
+          AddEnergy(Wkin, Me, Udot);
+     }
 
-          ColumnVector Udote(iNumDof);
+     void StrainEnergy(NDArray& Wtau, const NDArray& U) const {
+          const octave_idx_type iNumDof = iGetNumDof(FemMatrixType::MAT_STIFFNESS);
+          Matrix Ke(iNumDof, iNumDof, 0.);
+          MeshInfo info;
+
+          StiffnessMatrix(Ke, info, FemMatrixType::MAT_STIFFNESS);
+          AddEnergy(Wtau, Ke, U);
+     }
+
+     void PotentialEnergy(NDArray& Wpot, const NDArray& U) const {
+          const IntegrationRule& oIntegRule = GetIntegrationRule(FemMatrixType::MAT_MASS);
+          const octave_idx_type iNumDof = iGetNumDof(FemMatrixType::MAT_MASS);
+          const octave_idx_type iNumDir = oIntegRule.iGetNumDirections();
+          const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumDisp = X.rows();
+          ColumnVector rv(iNumDir);
+          const double rho = material->Density();
+          const octave_idx_type iNumNodes = X.columns();
+
+          FEM_ASSERT(iNumDisp == 3);
+          FEM_ASSERT(oElemData.oGravity.g.rows() == iNumDisp);
+          FEM_ASSERT(oElemData.oGravity.g.columns() == iNumLoads);
+
+          Matrix J(iNumDir, iNumDir), H(iNumDisp, iNumDof);
+          ColumnVector Xe(iNumDof), Xil(iNumDisp);
+
+          for (octave_idx_type i = 0; i < oIntegRule.iGetNumEvalPoints(); ++i) {
+               const double alpha = oIntegRule.dGetWeight(i);
+
+               for (octave_idx_type j = 0; j < iNumDir; ++j) {
+                    rv.xelem(j) = oIntegRule.dGetPosition(i, j);
+               }
+
+               const double detJ = Jacobian(rv, J);
+
+               DispInterpMatrix(rv, H);
+
+               for (octave_idx_type l = 0; l < iNumLoads; ++l) {
+                    for (octave_idx_type j = 0; j < iNumNodes; ++j) {
+                         for (octave_idx_type k = 0; k < iNumDisp; ++k) {
+                              FEM_ASSERT(nodes(j).value() > 0);
+                              FEM_ASSERT(nodes(j).value() <= U.dim1());
+                              Xe.xelem(iNumDisp * j + k) = X.xelem(iNumDisp * j + k) + U.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
+                         }
+                    }
+
+                    double Wl = 0.;
+
+                    for (octave_idx_type i = 0; i < iNumDisp; ++i) {
+                         double HXe_i = 0.;
+
+                         for (octave_idx_type j = 0; j < iNumDof; ++j) {
+                              HXe_i += H.xelem(i + iNumDisp * j) * Xe.xelem(j);
+                         }
+
+                         Wl -= oElemData.oGravity.g.xelem(i + iNumLoads * l) * HXe_i * rho * detJ * alpha;
+                    }
+
+                    atomic_fetch_add_float(Wpot.xelem(l), Wl);
+               }
+          }
+
+          StrainEnergy(Wpot, U);
+     }
+
+     void AddEnergy(NDArray& W, const Matrix& Ae, const NDArray& U) const {
+          const octave_idx_type iNumDof = Ae.columns();
+          const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
+          const octave_idx_type iNumNodes = nodes.numel();
+          const octave_idx_type iNumNodesMesh = U.dim1();
+
+          FEM_ASSERT(Ae.rows() == iNumDof);
+          FEM_ASSERT(U.ndims() >= 2);
+          FEM_ASSERT(U.dim2() >= 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(iNumDof == 3 * iNumNodes);
+          FEM_ASSERT(W.ndims() == 2);
+          FEM_ASSERT(W.dim1() == 1);
+          FEM_ASSERT(W.dim2() == iNumLoads);
+
+          ColumnVector Ue(iNumDof);
 
           for (octave_idx_type l = 0; l < iNumLoads; ++l) {
                for (octave_idx_type j = 0; j < iNumNodes; ++j) {
                     for (octave_idx_type k = 0; k < 3; ++k) {
                          FEM_ASSERT(nodes(j).value() > 0);
                          FEM_ASSERT(nodes(j).value() <= U.dim1());
-                         Udote.xelem(3 * j + k) = Udot.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
+                         Ue.xelem(3 * j + k) = U.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
                     }
                }
 
-               double Wkinl = 0.;
+               double Wel = 0.;
 
                for (octave_idx_type j = 0; j < iNumDof; ++j) {
-                    double MeUdotej = 0.;
+                    double AeUej = 0.;
 
                     for (octave_idx_type k = 0; k < iNumDof; ++k) {
-                         MeUdotej += Me.xelem(k * iNumDof + j) * Udote.xelem(k);
+                         AeUej += Ae.xelem(k * iNumDof + j) * Ue.xelem(k);
                     }
 
-                    Wkinl += 0.5 * Udote.xelem(j) * MeUdotej;
+                    Wel += 0.5 * Ue.xelem(j) * AeUej;
                }
 
-               atomic_fetch_add_float(Wkin.xelem(l), Wkinl);
+               atomic_fetch_add_float(W.xelem(l), Wel);
           }
      }
 
@@ -8000,6 +8096,8 @@ private:
           case MAT_STIFFNESS_TAU0:
           case MAT_STIFFNESS_FLUID_STRUCT_RE:
           case MAT_STIFFNESS_FLUID_STRUCT_IM:
+          case SCA_STRAIN_ENERGY_RE:
+          case SCA_POTENTIAL_ENERGY_RE:
           case VEC_LOAD_CONSISTENT:
           case VEC_LOAD_LUMPED:
           case VEC_LOAD_THERMAL:
@@ -8069,6 +8167,8 @@ public:
           case MAT_STIFFNESS_SYM:
           case MAT_STIFFNESS_SYM_L:
           case MAT_STIFFNESS_TAU0:
+          case SCA_STRAIN_ENERGY_RE:
+          case SCA_POTENTIAL_ENERGY_RE:
           case VEC_STRESS_CAUCH:
           case VEC_STRAIN_TOTAL:
           case VEC_LOAD_CONSISTENT:
@@ -8596,6 +8696,8 @@ private:
           case MAT_STIFFNESS_SYM:
           case MAT_STIFFNESS_SYM_L:
           case MAT_STIFFNESS_TAU0:
+          case SCA_STRAIN_ENERGY_RE:
+          case SCA_POTENTIAL_ENERGY_RE:
           case VEC_STRESS_CAUCH:
           case VEC_STRAIN_TOTAL:
           case VEC_LOAD_CONSISTENT:
@@ -8909,6 +9011,8 @@ private:
           case MAT_STIFFNESS_TAU0:
           case MAT_STIFFNESS_FLUID_STRUCT_RE:
           case MAT_STIFFNESS_FLUID_STRUCT_IM:
+          case SCA_STRAIN_ENERGY_RE:
+          case SCA_POTENTIAL_ENERGY_RE:
           case MAT_DAMPING_FLUID_STRUCT_RE:
           case MAT_DAMPING_FLUID_STRUCT_IM:
           case VEC_LOAD_CONSISTENT:
@@ -15960,6 +16064,8 @@ octave_scalar_map StructuralPostProc(const array<bool, ElementTypes::iGetNumType
 // PKG_ADD: autoload("FEM_VEC_COLL_MASS_FLUID_STRUCT", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_VEC_COLL_STIFF_FLUID_STRUCT", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_SCA_KINETIC_ENERGY_RE", "__mboct_fem_pkg__.oct");
+// PKG_ADD: autoload("FEM_SCA_STRAIN_ENERGY_RE", "__mboct_fem_pkg__.oct");
+// PKG_ADD: autoload("FEM_SCA_POTENTIAL_ENERGY_RE", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_SCA_EFFECTIVE_RADIATED_POWER_C", "__mboct_fem_pkg__.oct");
 
 // PKG_DEL: autoload("fem_ass_matrix", "__mboct_fem_pkg__.oct", "remove");
@@ -16030,6 +16136,8 @@ octave_scalar_map StructuralPostProc(const array<bool, ElementTypes::iGetNumType
 // PKG_DEL: autoload("FEM_VEC_COLL_MASS_FLUID_STRUCT", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_VEC_COLL_STIFF_FLUID_STRUCT", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_SCA_KINETIC_ENERGY_RE", "__mboct_fem_pkg__.oct", "remove");
+// PKG_DEL: autoload("FEM_SCA_STRAIN_ENERGY_RE", "__mboct_fem_pkg__.oct", "remove");
+// PKG_DEL: autoload("FEM_SCA_POTENTIAL_ENERGY_RE", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_SCA_EFFECTIVE_RADIATED_POWER_C", "__mboct_fem_pkg__.oct", "remove");
 
 DEFUN_DLD(fem_ass_dof_map, args, nargout,
@@ -17494,6 +17602,8 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                     case Element::MAT_STIFFNESS_TAU0: // FIXME: Needed only for solid elements; should be placed somewhere else
                     case Element::MAT_STIFFNESS_OMEGA:
                     case Element::MAT_STIFFNESS_OMEGA_DOT:
+                    case Element::SCA_STRAIN_ENERGY_RE:
+                    case Element::SCA_POTENTIAL_ENERGY_RE:
                     case Element::MAT_DAMPING_OMEGA:
                          rgElemUse[ElementTypes::ELEM_RBE2] = true;
                          rgElemUse[ElementTypes::ELEM_RBE3] = true;
@@ -19135,7 +19245,9 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
 
                     retval.append(dMass);
                } break;
-               case Element::SCA_KINETIC_ENERGY_RE: {
+               case Element::SCA_KINETIC_ENERGY_RE:
+               case Element::SCA_STRAIN_ENERGY_RE:
+               case Element::SCA_POTENTIAL_ENERGY_RE: {
                     if (nargin <= 4) {
                          throw std::runtime_error("fem_ass_matrix: argument sol is not optional for selected matrix type in argument matrix_type");
                     }
@@ -19143,7 +19255,21 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                     const octave_idx_type iNumSteps = oSolution.GetNumSteps();
                     const dim_vector mat_dim(1, iNumSteps);
 
-                    PostProcData::FieldTypeReal eFieldType = PostProcData::SCA_G_KINETIC_ENERGY_RE;
+                    PostProcData::FieldTypeReal eFieldType;
+
+                    switch (eMatType) {
+                    case Element::SCA_KINETIC_ENERGY_RE:
+                         eFieldType = PostProcData::SCA_G_KINETIC_ENERGY_RE;
+                         break;
+                    case Element::SCA_STRAIN_ENERGY_RE:
+                         eFieldType = PostProcData::SCA_G_STRAIN_ENERGY_RE;
+                         break;
+                    case Element::SCA_POTENTIAL_ENERGY_RE:
+                         eFieldType = PostProcData::SCA_G_POTENTIAL_ENERGY_RE;
+                         break;
+                    default:
+                         throw std::logic_error("unexpected matrix type");
+                    }
 
                     oSolution.SetField(eFieldType, ElementTypes::ELEM_TYPE_UNKNOWN, NDArray(mat_dim, 0.));
 
@@ -19608,6 +19734,8 @@ DEFINE_GLOBAL_CONSTANT(Element, VEC_COLL_MASS_FLUID_STRUCT, "collocation points 
 DEFINE_GLOBAL_CONSTANT(Element, VEC_COLL_STIFF_FLUID_STRUCT, "collocation points of fluid structure interaction stiffness matrix")
 DEFINE_GLOBAL_CONSTANT(Element, SCA_EFFECTIVE_RADIATED_POWER_C, "acoustic intensity and sound power for complex solutions assuming unity radiation efficiency")
 DEFINE_GLOBAL_CONSTANT(Element, SCA_KINETIC_ENERGY_RE, "total kinetic energy")
+DEFINE_GLOBAL_CONSTANT(Element, SCA_STRAIN_ENERGY_RE, "total strain energy")
+DEFINE_GLOBAL_CONSTANT(Element, SCA_POTENTIAL_ENERGY_RE, "total potential energy")
 DEFINE_GLOBAL_CONSTANT(DofMap, DO_STRUCTURAL, "structural domain")
 DEFINE_GLOBAL_CONSTANT(DofMap, DO_THERMAL, "thermal domain")
 DEFINE_GLOBAL_CONSTANT(DofMap, DO_ACOUSTICS, "acoustic domain")
