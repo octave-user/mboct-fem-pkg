@@ -3256,7 +3256,7 @@ public:
                     double Wpotl = 0.;
 
                     for (octave_idx_type k = 0; k < iNumDof; ++k) {
-                         Wpotl -= 0.5 * Rg.xelem(k + iNumDof * l) * Ue.xelem(k);
+                         Wpotl -= Rg.xelem(k + iNumDof * l) * Ue.xelem(k);
                     }
 
                     atomic_fetch_add_float(Wpot.xelem(l), Wpotl);
