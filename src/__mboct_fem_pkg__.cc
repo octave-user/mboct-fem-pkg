@@ -4803,7 +4803,7 @@ protected:
                }
 
                Matrix J(iNumDir, iNumDir), H(iNumDisp, iNumDof);
-               ColumnVector Xe(iNumDof), Xil(iNumDisp);
+               ColumnVector Ue(iNumDof), Xil(iNumDisp);
 
                for (octave_idx_type i = 0; i < oIntegRule.iGetNumEvalPoints(); ++i) {
                     const double alpha = oIntegRule.dGetWeight(i);
@@ -4821,20 +4821,20 @@ protected:
                               for (octave_idx_type k = 0; k < iNumDisp; ++k) {
                                    FEM_ASSERT(nodes(j).value() > 0);
                                    FEM_ASSERT(nodes(j).value() <= U.dim1());
-                                   Xe.xelem(iNumDisp * j + k) = X.xelem(iNumDisp * j + k) + U.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
+                                   Ue.xelem(iNumDisp * j + k) = U.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
                               }
                          }
 
                          double Wl = 0.;
 
                          for (octave_idx_type i = 0; i < iNumDisp; ++i) {
-                              double HXe_i = 0.;
+                              double HUe_i = 0.;
 
                               for (octave_idx_type j = 0; j < iNumDof; ++j) {
-                                   HXe_i += H.xelem(i + iNumDisp * j) * Xe.xelem(j);
+                                   HUe_i += H.xelem(i + iNumDisp * j) * Ue.xelem(j);
                               }
 
-                              Wl -= oElemData.oGravity.g.xelem(i + iNumLoads * l) * HXe_i * rho * detJ * alpha;
+                              Wl -= oElemData.oGravity.g.xelem(i + iNumLoads * l) * HUe_i * rho * detJ * alpha;
                          }
 
                          atomic_fetch_add_float(Wpot.xelem(l), Wl);
