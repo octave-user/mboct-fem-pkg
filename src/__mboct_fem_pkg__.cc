@@ -1515,9 +1515,6 @@ public:
      enum FieldTypeReal: unsigned {
           VEC_NO_STRUCT_DISPLACEMENT_RE,     // nodal displacement vector field
           VEC_NO_STRUCT_VELOCITY_RE,         // nodal velocity vector field
-          SCA_G_KINETIC_ENERGY_RE,           // total kinetic energy
-          SCA_G_STRAIN_ENERGY_RE,            // total strain energy
-          SCA_G_POTENTIAL_ENERGY_RE,         // total potential energy
           SCA_NO_ACOUSTIC_PART_VEL_POT_RE,   // nodal particle velocity potential scalar field
           SCA_NO_ACOUSTIC_PART_VEL_POT_P_RE, // first derivative of nodal particle velocity potential scalar field
           VEC_NO_ACOUSTIC_PART_VEL_RE,       // nodal particle velocity vector field
@@ -1540,6 +1537,9 @@ public:
           VEC_EL_COLLOC_POINTS_RE,           // Cartesion coordinates of collocation points
           VEC_EL_SURFACE_AREA_RE,            // Surface area needed as weight factors for RBE3 elements
           SCA_ANGULAR_VELOCITY_RE,           // Angular velocity (e.g. related to complex displacement)
+          SCA_G_KINETIC_ENERGY_RE,           // total kinetic energy
+          SCA_G_STRAIN_ENERGY_RE,            // total strain energy
+          SCA_G_POTENTIAL_ENERGY_RE,         // total potential energy          
           FIELD_COUNT_RE,
           UNKNOWN_FIELD_RE = ~0u
      };
