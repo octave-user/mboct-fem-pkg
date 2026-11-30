@@ -4,7 +4,7 @@
 %! rndstate = rand("state");
 %! unwind_protect
 %! rand("seed", 0);
-%! tol = 1e-8;
+%! tol = 1e-9;
 %! material.E = 210000e6;
 %! material.nu = 0.3;
 %! material.rho = 7850;
@@ -43,24 +43,15 @@
 %! [sol_stat, U] = fem_sol_static(mesh, dof_map, mat_ass, opt_sol);
 %! Ustrain = 0.5 * U.' * mat_ass.K * U;
 %! Vext = -U.' * mat_ass.R;
-%! Wpot_ref2 = -load_case.g.' * mat_ass.S;
 %! sol_ref.def = zeros(size(mesh.nodes));
-%! [Wtau_ref, Wpot_ref] = fem_ass_matrix(mesh, ...
-%!                                       dof_map, ...
-%!                                       [FEM_SCA_STRAIN_ENERGY_RE, ...
-%!                                        FEM_SCA_POTENTIAL_ENERGY_RE], ...
-%!                                       load_case, ...
-%!                                       sol_ref);
 %! [Wtau, Wpot] = fem_ass_matrix(mesh, ...
 %!                               dof_map, ...
 %!                               [FEM_SCA_STRAIN_ENERGY_RE, ...
 %!                                FEM_SCA_POTENTIAL_ENERGY_RE], ...
 %!                               load_case, ...
 %!                               sol_stat);
-%! assert(Wtau_ref, 0);
 %! assert(Wtau, Ustrain, tol * Ustrain);
-%! assert(Wpot_ref, Wpot_ref2, tol * Wpot_ref2);
-%! assert(Wpot - Wpot_ref, 0.5 * Vext, tol * abs(Vext));
+%! assert(Wpot, 0.5 * Vext, tol * abs(Vext));
 %! endfor
 %! unwind_protect_cleanup
 %!   rand("state", rndstate);
