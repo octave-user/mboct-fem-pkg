@@ -3627,15 +3627,18 @@ public:
      virtual void PostProcElem(FemMatrixType eMatType, PostProcData& oSolution) const override {
           switch (eMatType) {
           case SCA_KINETIC_ENERGY_RE:
-               KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), eMatType, oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
+               KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
                break;
 
+          case SCA_POTENTIAL_ENERGY_RE:
+               PotentialEnergy(oSolution.GetField(PostProcData::SCA_G_POTENTIAL_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;               
           default:
                break;
           }
      }
 
-     void KineticEnergy(NDArray& Wkin, FemMatrixType eMatType, const NDArray& Udot) const {
+     void KineticEnergy(NDArray& Wkin, const NDArray& Udot) const {
           constexpr octave_idx_type iNumDof = 6;
           const octave_idx_type iNumLoads = Udot.ndims() >= 3 ? Udot.dim3() : 1;
           const octave_idx_type iNumNodesMesh = Udot.dim1();
@@ -3676,6 +3679,52 @@ public:
           }
      }
 
+     void PotentialEnergy(NDArray& Wpot, const NDArray& U) const {
+          const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          
+          FEM_ASSERT(Wpot.dim1() == 1);
+          FEM_ASSERT(Wpot.dim2() == iNumLoads);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(g.rows() == 3);
+          FEM_ASSERT(lcg.rows() == 3);
+          
+          if (g.columns() != iNumLoads) {
+               throw std::runtime_error("number of load cases does not match the solution (e.g. numel(load_case) ~= size(sol.def, 3))");
+          }               
+          
+          Matrix skew_lcg(3, 3, 0.);
+
+          skew_lcg.xelem(0 + 3 * 1) = -lcg.xelem(2);
+          skew_lcg.xelem(1 + 3 * 0) = lcg.xelem(2);
+          skew_lcg.xelem(0 + 3 * 2) = lcg.xelem(1);
+          skew_lcg.xelem(2 + 3 * 0) = -lcg.xelem(1);
+          skew_lcg.xelem(1 + 3 * 2) = -lcg.xelem(0);
+          skew_lcg.xelem(2 + 3 * 1) = lcg.xelem(0);
+
+          ColumnVector Ue(6);
+          
+          for (octave_idx_type j = 0; j < g.columns(); ++j) {
+               for (octave_idx_type i = 0; i < 6; ++i) {
+                    Ue.xelem(i) = U.xelem(nodes.xelem(0).value() - 1 + iNumNodesMesh * (i + 6 * j));
+               }
+
+               double Wpotj = 0.;
+               
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    double Ucg_i = Ue.xelem(i);
+
+                    for (octave_idx_type k = 0; k < 3; ++k) {
+                         Ucg_i -= skew_lcg.xelem(i + 3 * k) * Ue.xelem(k + 3);
+                    }
+
+                    Wpotj -= g.xelem(i + 3 * j) * Ucg_i * m;
+               }
+
+               atomic_fetch_add_float(Wpot.xelem(j), Wpotj);               
+          }
+     }
+     
      virtual octave_idx_type iGetWorkSpaceSize(FemMatrixType eMatType) const override {
           switch (eMatType) {
           case MAT_MASS:
