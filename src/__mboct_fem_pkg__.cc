@@ -3226,6 +3226,7 @@ public:
 
      void PotentialEnergy(NDArray& Wpot, const NDArray& U) const {
           if (g.columns() != 0) {
+               constexpr octave_idx_type iNumDof = 12;
                const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
                constexpr octave_idx_type iNumNodes = 2;
                const octave_idx_type iNumNodesMesh = U.dim1();
@@ -3238,15 +3239,24 @@ public:
                     throw std::runtime_error("number of load cases does not match the solution (e.g. numel(load_case) ~= size(sol.def, 3))");
                }
 
-               const double m = rhoA * l / iNumNodes;
+               Matrix Re(iNumDof, iNumLoads, 0.), Rg(iNumDof, iNumLoads);
+
+               LocalLoadVector(Re);
+               LocalVecToGlobalVec(Re, Rg);
+
+               ColumnVector Ue(iNumDof);
 
                for (octave_idx_type l = 0; l < iNumLoads; ++l) {
+                    for (octave_idx_type k = 0; k < iNumNodes; ++k) {
+                         for (octave_idx_type j = 0; j < 6; ++j) {
+                              Ue.xelem(j + 6 * k) = U.xelem(nodes.xelem(k).value() - 1 + iNumNodesMesh * (j + 6 * l));
+                         }
+                    }
+
                     double Wpotl = 0.;
 
-                    for (octave_idx_type k = 0; k < iNumNodes; ++k) {
-                         for (octave_idx_type j = 0; j < 3; ++j) {
-                              Wpotl -= g.xelem(j + 3 * l) * m * U.xelem(nodes.xelem(k).value() - 1 + iNumNodesMesh * (j + 6 * l));
-                         }
+                    for (octave_idx_type k = 0; k < iNumDof; ++k) {
+                         Wpotl -= 0.5 * Rg.xelem(k + iNumDof * l) * Ue.xelem(k);
                     }
 
                     atomic_fetch_add_float(Wpot.xelem(l), Wpotl);
