@@ -3186,7 +3186,15 @@ public:
      virtual void PostProcElem(FemMatrixType eMatType, PostProcData& oSolution) const override {
           switch (eMatType) {
           case SCA_KINETIC_ENERGY_RE:
-               KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), eMatType, oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
+               KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
+               break;
+
+          case SCA_STRAIN_ENERGY_RE:
+               StrainEnergy(oSolution.GetField(PostProcData::SCA_G_STRAIN_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
+
+          case SCA_POTENTIAL_ENERGY_RE:
+               PotentialEnergy(oSolution.GetField(PostProcData::SCA_G_POTENTIAL_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
                break;
 
           default:
@@ -3194,48 +3202,99 @@ public:
           }
      }
 
-     void KineticEnergy(NDArray& Wkin, FemMatrixType eMatType, const NDArray& Udot) const {
+     void KineticEnergy(NDArray& Wkin, const NDArray& Udot) const {
           constexpr octave_idx_type iNumDof = 12;
-          const octave_idx_type iNumLoads = Udot.ndims() >= 3 ? Udot.dim3() : 1;
-          constexpr octave_idx_type iNumNodes = 2;
-          const octave_idx_type iNumNodesMesh = Udot.dim1();
-
-          FEM_ASSERT(Udot.ndims() >= 2);
-          FEM_ASSERT(Udot.dim2() == 6);
-          FEM_ASSERT(iNumDof == 6 * iNumNodes);
-          FEM_ASSERT(Wkin.ndims() == 2);
-          FEM_ASSERT(Wkin.dim1() == 1);
-          FEM_ASSERT(Wkin.dim2() == iNumLoads);
 
           Matrix Me(iNumDof, iNumDof, 0.);
 
           LocalMassMatrix(Me);
           LocalMatToGlobalMat(Me);
 
-          ColumnVector Udote(iNumDof);
+          AddEnergy(Wkin, Me, Udot);
+     }
+
+     void StrainEnergy(NDArray& Wtau, const NDArray& U) const {
+          constexpr octave_idx_type iNumDof = 12;
+
+          Matrix Ke(iNumDof, iNumDof, 0.);
+
+          LocalStiffnessMatrix(Ke);
+          LocalMatToGlobalMat(Ke);
+
+          AddEnergy(Wtau, Ke, U);
+     }
+
+     void PotentialEnergy(NDArray& Wpot, const NDArray& U) const {
+          if (g.columns() != 0) {
+               const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
+               constexpr octave_idx_type iNumNodes = 2;
+               const octave_idx_type iNumNodesMesh = U.dim1();
+
+               FEM_ASSERT(U.dim2() == 6);
+               FEM_ASSERT(Wpot.dim1() == 1);
+               FEM_ASSERT(Wpot.dim2() == iNumLoads);
+
+               if (g.columns() != iNumLoads) {
+                    throw std::runtime_error("number of load cases does not match the solution (e.g. numel(load_case) ~= size(sol.def, 3))");
+               }
+
+               const double m = rhoA * l / iNumNodes;
+
+               for (octave_idx_type l = 0; l < iNumLoads; ++l) {
+                    double Wpotl = 0.;
+
+                    for (octave_idx_type k = 0; k < iNumNodes; ++k) {
+                         for (octave_idx_type j = 0; j < 3; ++j) {
+                              Wpotl -= g.xelem(j + 3 * l) * m * U.xelem(nodes.xelem(k).value() - 1 + iNumNodesMesh * (j + 6 * l));
+                         }
+                    }
+
+                    atomic_fetch_add_float(Wpot.xelem(l), Wpotl);
+               }
+          }
+
+          StrainEnergy(Wpot, U);
+     }
+
+     void AddEnergy(NDArray& W, const Matrix& Ae, const NDArray& U) const {
+          constexpr octave_idx_type iNumDof = 12;
+          const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
+          constexpr octave_idx_type iNumNodes = 2;
+          const octave_idx_type iNumNodesMesh = U.dim1();
+
+          FEM_ASSERT(Ae.rows() == iNumDof);
+          FEM_ASSERT(Ae.columns() == iNumDof);
+          FEM_ASSERT(U.ndims() >= 2);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(iNumDof == 6 * iNumNodes);
+          FEM_ASSERT(W.ndims() == 2);
+          FEM_ASSERT(W.dim1() == 1);
+          FEM_ASSERT(W.dim2() == iNumLoads);
+
+          ColumnVector Ue(iNumDof);
 
           for (octave_idx_type l = 0; l < iNumLoads; ++l) {
                for (octave_idx_type j = 0; j < iNumNodes; ++j) {
                     for (octave_idx_type k = 0; k < 6; ++k) {
                          FEM_ASSERT(nodes(j).value() > 0);
                          FEM_ASSERT(nodes(j).value() <= U.dim1());
-                         Udote.xelem(6 * j + k) = Udot.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
+                         Ue.xelem(6 * j + k) = U.xelem(nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
                     }
                }
 
-               double Wkinl = 0.;
+               double Wl = 0.;
 
                for (octave_idx_type j = 0; j < iNumDof; ++j) {
-                    double MeUdotej = 0.;
+                    double AeUej = 0.;
 
                     for (octave_idx_type k = 0; k < iNumDof; ++k) {
-                         MeUdotej += Me.xelem(k * iNumDof + j) * Udote.xelem(k);
+                         AeUej += Ae.xelem(k * iNumDof + j) * Ue.xelem(k);
                     }
 
-                    Wkinl += 0.5 * Udote.xelem(j) * MeUdotej;
+                    Wl += 0.5 * Ue.xelem(j) * AeUej;
                }
 
-               atomic_fetch_add_float(Wkin.xelem(l), Wkinl);
+               atomic_fetch_add_float(W.xelem(l), Wl);
           }
      }
 
@@ -3632,7 +3691,7 @@ public:
 
           case SCA_POTENTIAL_ENERGY_RE:
                PotentialEnergy(oSolution.GetField(PostProcData::SCA_G_POTENTIAL_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
-               break;               
+               break;
           default:
                break;
           }
@@ -3680,19 +3739,23 @@ public:
      }
 
      void PotentialEnergy(NDArray& Wpot, const NDArray& U) const {
+          if (g.columns() == 0) {
+               return;
+          }
+
           const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
           const octave_idx_type iNumNodesMesh = U.dim1();
-          
+
           FEM_ASSERT(Wpot.dim1() == 1);
           FEM_ASSERT(Wpot.dim2() == iNumLoads);
           FEM_ASSERT(U.dim2() == 6);
           FEM_ASSERT(g.rows() == 3);
           FEM_ASSERT(lcg.rows() == 3);
-          
+
           if (g.columns() != iNumLoads) {
                throw std::runtime_error("number of load cases does not match the solution (e.g. numel(load_case) ~= size(sol.def, 3))");
-          }               
-          
+          }
+
           Matrix skew_lcg(3, 3, 0.);
 
           skew_lcg.xelem(0 + 3 * 1) = -lcg.xelem(2);
@@ -3703,14 +3766,14 @@ public:
           skew_lcg.xelem(2 + 3 * 1) = lcg.xelem(0);
 
           ColumnVector Ue(6);
-          
-          for (octave_idx_type j = 0; j < g.columns(); ++j) {
+
+          for (octave_idx_type j = 0; j < iNumLoads; ++j) {
                for (octave_idx_type i = 0; i < 6; ++i) {
                     Ue.xelem(i) = U.xelem(nodes.xelem(0).value() - 1 + iNumNodesMesh * (i + 6 * j));
                }
 
                double Wpotj = 0.;
-               
+
                for (octave_idx_type i = 0; i < 3; ++i) {
                     double Ucg_i = Ue.xelem(i);
 
@@ -3721,10 +3784,10 @@ public:
                     Wpotj -= g.xelem(i + 3 * j) * Ucg_i * m;
                }
 
-               atomic_fetch_add_float(Wpot.xelem(j), Wpotj);               
+               atomic_fetch_add_float(Wpot.xelem(j), Wpotj);
           }
      }
-     
+
      virtual octave_idx_type iGetWorkSpaceSize(FemMatrixType eMatType) const override {
           switch (eMatType) {
           case MAT_MASS:
