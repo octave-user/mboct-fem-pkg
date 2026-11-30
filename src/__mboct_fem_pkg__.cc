@@ -1536,10 +1536,10 @@ public:
           VEC_EL_COLLOC_POINTS_RE,           // Cartesion coordinates of collocation points
           VEC_EL_SURFACE_AREA_RE,            // Surface area needed as weight factors for RBE3 elements
           SCA_ANGULAR_VELOCITY_RE,           // Angular velocity (e.g. related to complex displacement)
-          VEC_NO_STRUCT_VELOCITY_RE,         // nodal velocity vector field          
+          VEC_NO_STRUCT_VELOCITY_RE,         // nodal velocity vector field
           SCA_G_KINETIC_ENERGY_RE,           // total kinetic energy
           SCA_G_STRAIN_ENERGY_RE,            // total strain energy
-          SCA_G_POTENTIAL_ENERGY_RE,         // total potential energy          
+          SCA_G_POTENTIAL_ENERGY_RE,         // total potential energy
           FIELD_COUNT_RE,
           UNKNOWN_FIELD_RE = ~0u
      };
@@ -1682,7 +1682,7 @@ public:
           auto iter = nodalFieldsReal.find(Key<FieldTypeReal>{eFieldType, eElemType});
 
           if (iter == nodalFieldsReal.end()) {
-               throw std::runtime_error("post proc data: real field "s + szFieldNameRe[eFieldType] + " not found in argument sol");
+               throw std::runtime_error("post proc data: real field "s + szFieldName[eFieldType] + " not found in argument sol");
           }
 
           return iter->second;
@@ -1692,7 +1692,7 @@ public:
           auto iter = nodalFieldsComplex.find(Key<FieldTypeComplex>{eFieldType, eElemType});
 
           if (iter == nodalFieldsComplex.end()) {
-               throw std::runtime_error("post proc data: complex field "s + szFieldNameC[eFieldType] + " not found in argument sol");
+               throw std::runtime_error("post proc data: complex field "s + szFieldName[eFieldType] + " not found in argument sol");
           }
 
           return iter->second;
@@ -1790,41 +1790,33 @@ private:
      std::unordered_map<Key<FieldTypeReal>, NDArray, Hash<FieldTypeReal> > nodalFieldsReal;
      std::unordered_map<Key<FieldTypeComplex>, ComplexNDArray, Hash<FieldTypeComplex> > nodalFieldsComplex;
      octave_idx_type iNumSteps;
-     static constexpr char szFieldNameRe[FIELD_COUNT_RE][8] = {"def",
-                                                               "vel",
-                                                               "Wkin",
-                                                               "Wtau",
-                                                               "Wpot",
-                                                               "Phi",
-                                                               "PhiP",
-                                                               "v",
-                                                               "p",
-                                                               "v",
-                                                               "vn",
-                                                               "I",
-                                                               "P",
-                                                               "tau",
-                                                               "epsilon",
-                                                               "theta",
-                                                               "M1",
-                                                               "J",
-                                                               "Inv3",
-                                                               "Inv4",
-                                                               "Inv5",
-                                                               "Inv8",
-                                                               "Inv9",
-                                                               "n",
-                                                               "colloc",
-                                                               "surface",
-                                                               "omega"}; // FIXME: add missing field names
-     static constexpr char szFieldNameC[FIELD_COUNT_C][5] = {"def",
+     static constexpr char szFieldName[FIELD_COUNT_RE][8] = {"def",
                                                              "Phi",
                                                              "PhiP",
                                                              "v",
                                                              "p",
                                                              "v",
                                                              "vn",
-                                                             "I"};
+                                                             "I",
+                                                             "P",
+                                                             "tau",
+                                                             "epsilon",
+                                                             "theta",
+                                                             "M1",
+                                                             "J",
+                                                             "Inv3",
+                                                             "Inv4",
+                                                             "Inv5",
+                                                             "Inv8",
+                                                             "Inv9",
+                                                             "n",
+                                                             "colloc",
+                                                             "surface",
+                                                             "omega",
+                                                             "vel",
+                                                             "Wkin",
+                                                             "Wtau",
+                                                             "Wpot"}; // FIXME: add missing field names
 };
 
 template <typename T>
@@ -1856,8 +1848,7 @@ struct PostProcFieldHelper<std::complex<double> > {
      }
 };
 
-constexpr char PostProcData::szFieldNameRe[FIELD_COUNT_RE][8];
-constexpr char PostProcData::szFieldNameC[FIELD_COUNT_C][5];
+constexpr char PostProcData::szFieldName[FIELD_COUNT_RE][8];
 
 class MatrixAss {
 public:
@@ -4797,7 +4788,7 @@ protected:
 
                FEM_ASSERT(iNumDisp == 3);
                FEM_ASSERT(oElemData.oGravity.g.rows() == iNumDisp);
-               
+
                if (oElemData.oGravity.g.columns() != iNumLoads) {
                     throw std::runtime_error("number of load cases does not match the solution (e.g. numel(load_case) ~= size(sol.def, 3))");
                }
