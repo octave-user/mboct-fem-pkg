@@ -44,17 +44,26 @@ function sol_dyn = fem_post_cms_sol_import(output_file, cms_data)
 
   [t, TStep, NIter, ResErr, SolErr, SolConv, OutputFlag] = mbdyn_post_load_output_out(output_file, 1024, false);
 
-  t = t(find(OutputFlag));
+  t = t(OutputFlag);
+
+  sol_dyn.t = t;
 
   [elem_id, q, qdot, qddot] = mbdyn_post_load_output_mod(output_file, numel(t));
+
+  output_file_grv = [output_file, ".grv"];
+
+  [info, err, msg] = stat(output_file_grv);
+
+  if (err == 0)
+    [~, gravity] = mbdyn_post_load_output(output_file_grv, 3, 1, numel(t));
+    sol_dyn.g = gravity{:}.';
+  endif
 
   istr_node_idx_o = zeros(1, numel(cms_data), "int32");
   istr_node_idx_l = zeros(1, numel(cms_data), "int32");
   imodal_node_label = zeros(1, numel(cms_data), "int32");
   ielem_label = zeros(1, numel(cms_data), "int32");
   ielem_idx = zeros(1, numel(cms_data), "int32");
-
-  sol_dyn.t = t;
 
   empty_cell = cell(1, numel(cms_data));
 

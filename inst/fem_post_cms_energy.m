@@ -28,11 +28,22 @@
 ## @end deftypefn
 
 function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
+  if (~isfield(sol_dyn, "g"))
+    error("missing field sol_dyn.g");
+  endif
+
   for i=1:numel(sol_dyn.bodies)
+    dm = cms_data(i).mat_ass.dm;
     f = cms_data(i).mesh.nodes(:, 1:3).' - cms_data(i).mesh.nodes(cms_data(i).cms_opt.nodes.modal.number, 1:3).';
+    S = cms_data(i).mat_ass.S;
+    Inv3 = cms_data(i).mat_ass.Inv3;
+    Kred = cms_data(i).mat_ass.Kred;
+    Dred = cms_data(i).mat_ass.Dred;
+
     sol_dyn.bodies(i).Wkin = zeros(1, numel(sol_dyn.t));
     sol_dyn.bodies(i).Wpot = zeros(1, numel(sol_dyn.t));
     sol_dyn.bodies(i).Wdiss = zeros(1, numel(sol_dyn.t));
+
     for j=1:columns(sol_dyn.bodies(i).X)
       U = fem_post_cms_expand_body(cms_data(i).mesh, ...
                                    cms_data(i).dof_map, ...
@@ -42,20 +53,28 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
                                     cms_data(i).dof_map, ...
                                     cms_data(i).mat_ass, ...
                                     sol_dyn.bodies(i).qdot(:, j));
+      X0 = sol_dyn.bodies(i).X(:, j);
       XP0 = sol_dyn.bodies(i).XP(:, j);
       R0 = sol_dyn.bodies(i).R(:, :, j);
       W0 = sol_dyn.bodies(i).W(:, j);
       XP = R0.' * XP0 + skew(R0.' * W0) * (f + U(:, 1:3).') + UP(:, 1:3).';
+
+      g = sol_dyn.g(:, j);
+      q = sol_dyn.bodies(i).q(:, j);
+      qdot = sol_dyn.bodies(i).qdot(:, j);
+
       sol_tmp_j.vel = zeros(size(cms_data(i).dof_map.ndof));
       sol_tmp_j.vel(:, 1:3) = XP.';
+
       load_case_tmp_j = struct();
+
       sol_dyn.bodies(i).Wkin(j) = fem_ass_matrix(cms_data(i).mesh, ...
                                                  cms_data(i).dof_map, ...
                                                  [FEM_SCA_KINETIC_ENERGY_RE], ...
                                                  load_case_tmp_j, ...
                                                  sol_tmp_j);
-      sol_dyn.bodies(i).Wpot(j) = 0.5 * sol_dyn.bodies(i).q(:, j).' * cms_data(i).mat_ass.Kred * sol_dyn.bodies(i).q(:, j);
-      sol_dyn.bodies(i).Wdiss(j) = sol_dyn.bodies(i).qdot(:, j).' * cms_data(i).mat_ass.Dred * sol_dyn.bodies(i).qdot(:, j);
+      sol_dyn.bodies(i).Wpot(j) = 0.5 * q.' * Kred * q - g.' * (dm * X0 + R0 * (S + Inv3 * q));
+      sol_dyn.bodies(i).Wdiss(j) = qdot.' * Dred * qdot;
     endfor
     sol_dyn.bodies(i).Wdiss = cumtrapz(sol_dyn.t, sol_dyn.bodies(i).Wdiss);
   endfor
