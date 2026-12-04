@@ -2381,6 +2381,52 @@ public:
           }
      }
 
+     virtual void PostProcElem(typename BaseType::FemMatrixType eMatType, PostProcData& oSolution) const override {
+          switch (eMatType) {
+          case BaseType::SCA_STRAIN_ENERGY_RE:
+          case BaseType::SCA_POTENTIAL_ENERGY_RE:
+               StrainEnergy(oSolution.GetField(PostProcData::SCA_G_STRAIN_ENERGY_RE, this->eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, this->eltype));
+               break;
+
+          default:
+               break;
+          }
+     }
+
+     void StrainEnergy(NDArray& Wtau, NDArray& U) const {
+          const octave_idx_type iNumDof = K.columns();
+          const octave_idx_type iNumLoads = U.ndims() >= 3 ? U.dim3() : 1;
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumNodes = this->nodes.numel();
+          constexpr octave_idx_type iNumDisp = 6;
+
+          ColumnVector Ue(iNumDof);
+
+          for (octave_idx_type l = 0; l < iNumLoads; ++l) {
+               for (octave_idx_type j = 0; j < iNumNodes; ++j) {
+                    for (octave_idx_type k = 0; k < iNumDisp; ++k) {
+                         FEM_ASSERT(nodes(j).value() > 0);
+                         FEM_ASSERT(nodes(j).value() <= U.dim1());
+                         Ue.xelem(iNumDisp * j + k) = U.xelem(this->nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
+                    }
+               }
+
+               double Wl = 0.;
+
+               for (octave_idx_type j = 0; j < iNumDof; ++j) {
+                    double KU_j = 0.;
+
+                    for (octave_idx_type k = 0; k < iNumDof; ++k) {
+                         KU_j += this->RealPart(K.xelem(j + k * iNumDof)) * Ue.xelem(k);
+                    }
+
+                    Wl += 0.5 * KU_j * Ue.xelem(j);
+               }
+
+               atomic_fetch_add_float(Wtau.xelem(l), Wl);
+          }
+     }
+
      virtual octave_idx_type iGetWorkSpaceSize(Element::FemMatrixType eMatType) const override {
           switch (eMatType) {
           case Element::MAT_STIFFNESS:
