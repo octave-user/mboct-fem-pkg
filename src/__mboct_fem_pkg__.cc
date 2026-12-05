@@ -2383,8 +2383,10 @@ public:
      virtual void PostProcElem(typename BaseType::FemMatrixType eMatType, PostProcData& oSolution) const override {
           switch (eMatType) {
           case BaseType::SCA_STRAIN_ENERGY_RE:
-          case BaseType::SCA_POTENTIAL_ENERGY_RE:
                StrainEnergy(oSolution.GetField(PostProcData::SCA_G_STRAIN_ENERGY_RE, this->eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, this->eltype));
+               break;               
+          case BaseType::SCA_POTENTIAL_ENERGY_RE:
+               StrainEnergy(oSolution.GetField(PostProcData::SCA_G_POTENTIAL_ENERGY_RE, this->eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, this->eltype));
                break;
 
           default:
