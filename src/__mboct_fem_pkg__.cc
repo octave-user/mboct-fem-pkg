@@ -2307,8 +2307,9 @@ public:
 
           for (octave_idx_type j = 0; j < iNumLoads; ++j) {
                for (octave_idx_type i = 0; i < Arows; ++i) {
-                    const double Aij = ScalarFunctionRealImag(A.xelem(i)); // Assume that we have the same preload of the spring for all the loads
-                    mat.Insert(Aij, ndofidx.xelem(i), j + 1);
+                    // Assume that we have the same preload of the spring for all the load cases
+                    const double Aij = ScalarFunctionRealImag(A.xelem(i));
+                    mat.Insert(-Aij, ndofidx.xelem(i), j + 1);
                }
           }
      }
@@ -2421,7 +2422,7 @@ public:
                          KU_j += this->RealPart(K.xelem(j + k * iNumDof)) * Ue.xelem(k);
                     }
 
-                    Wl += (0.5 * KU_j - this->RealPart(F.xelem(j))) * Ue.xelem(j);
+                    Wl += (0.5 * KU_j + this->RealPart(F.xelem(j))) * Ue.xelem(j);
                }
 
                atomic_fetch_add_float(Wtau.xelem(l), Wl);
