@@ -2231,7 +2231,7 @@ private:
      const double dScale;
 };
 
-template <typename ScalarType, typename MatType>
+template <typename ScalarType, typename MatType, typename VecType>
 class ElemSpringDashpotBase: public Element
 {
 public:
@@ -2256,12 +2256,12 @@ public:
           AssembleMatrix<ImagPart>(mat, dof, A);
      }
 
-     void AssembleVectorReal(MatrixAss& mat, const DofMap& dof, const MatType& A) const {
-          AssembleVector<RealPart>(mat, dof, A);
+     void AssembleVectorReal(MatrixAss& mat, const DofMap& dof, const VecType& A, octave_idx_type iNumLoads) const {
+          AssembleVector<RealPart>(mat, dof, A, iNumLoads);
      }
 
-     void AssembleVectorImag(MatrixAss& mat, const DofMap& dof, const MatType& A) const {
-          AssembleVector<ImagPart>(mat, dof, A);
+     void AssembleVectorImag(MatrixAss& mat, const DofMap& dof, const VecType& A, octave_idx_type iNumLoads) const {
+          AssembleVector<ImagPart>(mat, dof, A, iNumLoads);
      }
 
      template <double ScalarFunctionRealImag(const ScalarType&)>
@@ -2291,10 +2291,9 @@ public:
 
 
      template <double ScalarFunctionRealImag(const ScalarType&)>
-     void AssembleVector(MatrixAss& mat, const DofMap& dof, const MatType& A) const {
+     void AssembleVector(MatrixAss& mat, const DofMap& dof, const VecType& A, const octave_idx_type iNumLoads) const {
           constexpr octave_idx_type iNumNodeDof = 6;
           const octave_idx_type Arows = A.rows();
-          const octave_idx_type Acols = A.columns();
 
           Array<octave_idx_type> ndofidx(dim_vector(nodes.numel() * iNumNodeDof, 1), -1);
 
@@ -2306,9 +2305,9 @@ public:
                }
           }
 
-          for (octave_idx_type j = 0; j < Acols; ++j) {
+          for (octave_idx_type j = 0; j < iNumLoads; ++j) {
                for (octave_idx_type i = 0; i < Arows; ++i) {
-                    const double Aij = ScalarFunctionRealImag(A.xelem(i + Arows * j));
+                    const double Aij = ScalarFunctionRealImag(A.xelem(i)); // Assume that we have the same preload of the spring for all the loads
                     mat.Insert(Aij, ndofidx.xelem(i), j + 1);
                }
           }
@@ -2327,18 +2326,18 @@ public:
      }
 };
 
-template <typename ScalarType, typename MatType>
-class ElemSpring: public ElemSpringDashpotBase<ScalarType, MatType>
+template <typename ScalarType, typename MatType, typename VecType>
+class ElemSpring: public ElemSpringDashpotBase<ScalarType, MatType, VecType>
 {
-     typedef ElemSpringDashpotBase<ScalarType, MatType> BaseType;
+     typedef ElemSpringDashpotBase<ScalarType, MatType, VecType> BaseType;
      using BaseType::AssembleMatrixReal;
      using BaseType::AssembleMatrixImag;
 
      using BaseType::AssembleVectorReal;
      using BaseType::AssembleVectorImag;
 public:
-     ElemSpring(ElementTypes::TypeId eltype, octave_idx_type id, const Matrix& X, const Material* material, const int32NDArray& nodes, const MatType& Ktmp, const MatType& Ftmp)
-          :BaseType(eltype, id, X, material, nodes), K(Ktmp), F(Ftmp) {
+     ElemSpring(ElementTypes::TypeId eltype, octave_idx_type id, const Matrix& X, const Material* material, const int32NDArray& nodes, const MatType& Ktmp, const VecType& Ftmp, const octave_idx_type iNumLoadsTmp)
+          :BaseType(eltype, id, X, material, nodes), K(Ktmp), F(Ftmp), iNumLoads(iNumLoadsTmp) {
           FEM_ASSERT(K.rows() == nodes.numel() * 6);
           FEM_ASSERT(K.columns() == nodes.numel() * 6);
           FEM_ASSERT(F.rows() == nodes.numel() * 6);
@@ -2374,7 +2373,7 @@ public:
                }
                break;
           case Element::VEC_LOAD_CONSISTENT:
-               AssembleVectorReal(mat, dof, F);
+               AssembleVectorReal(mat, dof, F, iNumLoads);
                break;
           default:
                break;
@@ -2420,7 +2419,7 @@ public:
                          KU_j += this->RealPart(K.xelem(j + k * iNumDof)) * Ue.xelem(k);
                     }
 
-                    Wl += 0.5 * KU_j * Ue.xelem(j);
+                    Wl += (0.5 * KU_j - this->RealPart(F.xelem(j))) * Ue.xelem(j);
                }
 
                atomic_fetch_add_float(Wtau.xelem(l), Wl);
@@ -2437,20 +2436,21 @@ public:
           case Element::MAT_STIFFNESS_FLUID_STRUCT_IM:
                return K.rows() * K.columns();
           case Element::VEC_LOAD_CONSISTENT:
-               return F.rows() * F.columns();
+               return F.rows() * iNumLoads;
           default:
                return 0;
           }
      }
 private:
      const MatType K;
-     const MatType F;
+     const VecType F;
+     const octave_idx_type iNumLoads;
 };
 
-template <typename ScalarType, typename MatType>
-class ElemDashpot: public ElemSpringDashpotBase<ScalarType, MatType>
+template <typename ScalarType, typename MatType, typename VecType>
+class ElemDashpot: public ElemSpringDashpotBase<ScalarType, MatType, VecType>
 {
-     typedef ElemSpringDashpotBase<ScalarType, MatType> BaseType;
+     typedef ElemSpringDashpotBase<ScalarType, MatType, VecType> BaseType;
      using BaseType::AssembleMatrixReal;
      using BaseType::AssembleMatrixImag;
 public:
@@ -2510,7 +2510,7 @@ private:
      const MatType D;
 };
 
-template <typename ScalarType, typename MatType>
+template <typename ScalarType, typename MatType, typename VecType>
 class ElemContactInit {
 public:
      ElemContactInit(const Matrix& R, const Matrix& Hf, const octave_value& fnk, const double h0, const double dA) {
@@ -2606,7 +2606,7 @@ public:
                }
           }
 
-          FHtau.resize((N + 1) * 6, 1, 0.);
+          FHtau.resize((N + 1) * 6, 0.);
 
           for (octave_idx_type i = 0; i < 3; ++i) {
                ScalarType ai{};
@@ -2701,24 +2701,24 @@ public:
      }
 
      MatType KHtau;
-     MatType FHtau;
+     VecType FHtau;
 };
 
-template <typename ScalarType, typename MatType>
-class ElemContact: public ElemSpring<ScalarType, MatType>
+template <typename ScalarType, typename MatType, typename VecType>
+class ElemContact: public ElemSpring<ScalarType, MatType, VecType>
 {
-     typedef ElemSpring<ScalarType, MatType> BaseType;
+     typedef ElemSpring<ScalarType, MatType, VecType> BaseType;
 public:
-     ElemContact(ElementTypes::TypeId eltype, octave_idx_type id, const Matrix& X, const Material* material, const int32NDArray& nodes, const ElemContactInit<ScalarType, MatType>& stiffness)
-          :BaseType(eltype, id, X, material, nodes, stiffness.KHtau, stiffness.FHtau) {
+     ElemContact(ElementTypes::TypeId eltype, octave_idx_type id, const Matrix& X, const Material* material, const int32NDArray& nodes, const ElemContactInit<ScalarType, MatType, VecType>& stiffness, octave_idx_type iNumLoads)
+          :BaseType(eltype, id, X, material, nodes, stiffness.KHtau, stiffness.FHtau, iNumLoads) {
      }
 };
 
 template
-class ElemContact<double, Matrix>;
+class ElemContact<double, Matrix, ColumnVector>;
 
 template
-class ElemContact<std::complex<double>, ComplexMatrix>;
+class ElemContact<std::complex<double>, ComplexMatrix, ComplexColumnVector>;
 
 class ElemRBE3: public Element
 {
@@ -14314,8 +14314,8 @@ public:
           CF_ELEM_DOF_PRE_ALLOCATED = 0x2u
      };
 
-     typedef ElemContact<std::complex<double>, ComplexMatrix> ElemContactType;
-     typedef ElemContactInit<std::complex<double>, ComplexMatrix> ElemContactInitType;
+     typedef ElemContact<std::complex<double>, ComplexMatrix, ComplexColumnVector> ElemContactType;
+     typedef ElemContactInit<std::complex<double>, ComplexMatrix, ComplexColumnVector> ElemContactInitType;
      typedef ElementBlock<ElemContactType> ElemBlockContactType;
      typedef ElementBlock<ElemJoint> ElemBlockJointType;
      typedef std::unique_ptr<ElemBlockJointType> ElemBlockJointPtr;
@@ -14378,7 +14378,8 @@ public:
                                const ElementTypes::TypeInfo& oElemType,
                                const unsigned uConstraintFlags,
                                vector<std::unique_ptr<ElementBlockBase> >& rgElemBlocks,
-                               const DofMap::DomainType eDomain);
+                               const DofMap::DomainType eDomain,
+                               const octave_idx_type iNumLoads);
 #else
      static const char szErrCompileWithNlopt[90];
 #endif
@@ -14470,12 +14471,13 @@ public:
                    const unsigned uConstraintFlags,
                    const DofMap::DomainType eDomain,
                    vector<std::unique_ptr<ElementBlockBase>>& rgElemBlocks,
-                   const octave_value& k) {
+                   const octave_value& k,
+                   const octave_idx_type iNumLoads) {
 
           const octave_idx_type iNumNodesSlave = nidxslave.numel();
           ElemBlockContactPtr pElemBlockPtr{new ElemBlockContactType{ElementTypes::ELEM_SPRING, iNumNodesSlave}};
 
-          auto pfnInsertElemHook = [eType, eDomain, &k, &pElemBlockPtr]
+          auto pfnInsertElemHook = [eType, eDomain, iNumLoads, &k, &pElemBlockPtr]
                (const octave_idx_type id,
                 const Matrix& X,
                 const int32NDArray& nidxmaster,
@@ -14498,7 +14500,8 @@ public:
                                                       eidxmaster,
                                                       rvopt,
                                                       Xi,
-                                                      k);
+                                                      k,
+                                                      iNumLoads);
                                    };
 
           FindSmallestDistance(id,
@@ -14803,7 +14806,8 @@ private:
                                const octave_idx_type eidxmaster,
                                const ColumnVector& rvopt,
                                const ColumnVector& Xi,
-                               const octave_value& k) {
+                               const octave_value& k,
+                               const octave_idx_type iNumLoads) {
           constexpr octave_idx_type iNumDofNodeConstr = 3;
           const octave_idx_type iNumNodes = X.rows();
 
@@ -14876,7 +14880,7 @@ private:
                h0 += R.xelem(i, 2) * (Xe.xelem(i) - Xi.xelem(i));
           }
 
-          pElemBlock->Insert(id, Xe, nullptr, enodes, ElemContactInitType(R, Hf, k, h0, dA));
+          pElemBlock->Insert(id, Xe, nullptr, enodes, ElemContactInitType(R, Hf, k, h0, dA), iNumLoads);
      }
 
      static void SurfaceTangentVector(const Matrix& X, const Matrix& dHf, ColumnVector& n) {
@@ -15481,7 +15485,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                          const ElementTypes::TypeInfo& oElemType,
                                          const unsigned uConstraintFlags,
                                          vector<std::unique_ptr<ElementBlockBase> >& rgElemBlocks,
-                                         const DofMap::DomainType eDomain) {
+                                         const DofMap::DomainType eDomain,
+                                         const octave_idx_type iNumLoads) {
      const auto iter_elem = elements.seek(oElemType.name);
 
      if (iter_elem == elements.end()) {
@@ -15637,7 +15642,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                                           uConstraintFlags,
                                                           eDomain,
                                                           rgElemBlocks,
-                                                          k);
+                                                          k,
+                                                          iNumLoads);
                break;
           case ElementTypes::ELEM_SFNCON6S:
                SurfToNodeConstr<ShapeTria6>::BuildContacts(id,
@@ -15649,7 +15655,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                                            uConstraintFlags,
                                                            eDomain,
                                                            rgElemBlocks,
-                                                           k);
+                                                           k,
+                                                           iNumLoads);
                break;
           case ElementTypes::ELEM_SFNCON6HS:
                SurfToNodeConstr<ShapeTria6H>::BuildContacts(id,
@@ -15661,7 +15668,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                                             uConstraintFlags,
                                                             eDomain,
                                                             rgElemBlocks,
-                                                            k);
+                                                            k,
+                                                            iNumLoads);
                break;
           case ElementTypes::ELEM_SFNCON8S:
                SurfToNodeConstr<ShapeQuad8>::BuildContacts(id,
@@ -15673,7 +15681,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                                            uConstraintFlags,
                                                            eDomain,
                                                            rgElemBlocks,
-                                                           k);
+                                                           k,
+                                                           iNumLoads);
                break;
           case ElementTypes::ELEM_SFNCON8RS:
                SurfToNodeConstr<ShapeQuad8r>::BuildContacts(id,
@@ -15685,7 +15694,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                                             uConstraintFlags,
                                                             eDomain,
                                                             rgElemBlocks,
-                                                            k);
+                                                            k,
+                                                            iNumLoads);
                break;
           case ElementTypes::ELEM_SFNCON9S:
                SurfToNodeConstr<ShapeQuad9>::BuildContacts(id,
@@ -15697,7 +15707,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                                            uConstraintFlags,
                                                            eDomain,
                                                            rgElemBlocks,
-                                                           k);
+                                                           k,
+                                                           iNumLoads);
                break;
           case ElementTypes::ELEM_SFNCON10S:
                SurfToNodeConstr<ShapeTria10>::BuildContacts(id,
@@ -15709,7 +15720,8 @@ void SurfToNodeConstrBase::BuildContacts(const Matrix& nodes,
                                                             uConstraintFlags,
                                                             eDomain,
                                                             rgElemBlocks,
-                                                            k);
+                                                            k,
+                                                            iNumLoads);
                break;
           default:
                FEM_ASSERT(false);
@@ -17432,7 +17444,7 @@ DEFUN_DLD(fem_pre_mesh_constr_surf_to_node, args, nargout,
                     SurfToNodeConstrBase::BuildJoints(nodes, elements, edof, dofelemid, oElemType, uFlags, rgElemBlocks, eDomain);
                     break;
                case ElementTypes::ELEM_SPRING:
-                    SurfToNodeConstrBase::BuildContacts(nodes, elements, oElemType, uFlags, rgElemBlocks, eDomain);
+                    SurfToNodeConstrBase::BuildContacts(nodes, elements, oElemType, uFlags, rgElemBlocks, eDomain, 1);
                     break;
                default:
                     continue;
@@ -18591,16 +18603,16 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                          switch (oElemType.type) {
                          case ElementTypes::ELEM_SPRING:
                               if (bRealA) {
-                                   pElem.reset(new ElementBlock<ElemSpring<double, Matrix>>(oElemType.type, s_elem.numel()));
+                                   pElem.reset(new ElementBlock<ElemSpring<double, Matrix, ColumnVector>>(oElemType.type, s_elem.numel()));
                               } else {
-                                   pElem.reset(new ElementBlock<ElemSpring<std::complex<double>, ComplexMatrix>>(oElemType.type, s_elem.numel()));
+                                   pElem.reset(new ElementBlock<ElemSpring<std::complex<double>, ComplexMatrix, ComplexColumnVector>>(oElemType.type, s_elem.numel()));
                               }
                               break;
                          case ElementTypes::ELEM_DASHPOT:
                               if (bRealA) {
-                                   pElem.reset(new ElementBlock<ElemDashpot<double, Matrix>>(oElemType.type, s_elem.numel()));
+                                   pElem.reset(new ElementBlock<ElemDashpot<double, Matrix, ColumnVector>>(oElemType.type, s_elem.numel()));
                               } else {
-                                   pElem.reset(new ElementBlock<ElemDashpot<std::complex<double>, ComplexMatrix>>(oElemType.type, s_elem.numel()));
+                                   pElem.reset(new ElementBlock<ElemDashpot<std::complex<double>, ComplexMatrix, ComplexColumnVector>>(oElemType.type, s_elem.numel()));
                               }
                               break;
                          default:
@@ -18995,17 +19007,17 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
 
                                    switch (oElemType.type) {
                                    case ElementTypes::ELEM_SPRING: {
-                                        const Matrix B(ov_B.xelem(i).matrix_value());
+                                        const ColumnVector B(ov_B.xelem(i).column_vector_value());
 
-                                        if (B.rows() != iDim || B.columns() != 1) {
+                                        if (B.rows() != iDim) {
                                              throw std::runtime_error("mesh.elements.springs(i).F: dimension do not match");
                                         }
 
-                                        pElem->Insert<ElemSpring<double, Matrix>>(i + 1, X, nullptr, elem_nodes, A, B);
+                                        pElem->Insert<ElemSpring<double, Matrix, ColumnVector>>(i + 1, X, nullptr, elem_nodes, A, B, load_case.numel());
 
                                    } break;
                                    case ElementTypes::ELEM_DASHPOT:
-                                        pElem->Insert<ElemDashpot<double, Matrix>>(i + 1, X, nullptr, elem_nodes, A);
+                                        pElem->Insert<ElemDashpot<double, Matrix, ColumnVector>>(i + 1, X, nullptr, elem_nodes, A);
                                         break;
                                    default:
                                         FEM_ASSERT(false);
@@ -19019,16 +19031,16 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
 
                                    switch (oElemType.type) {
                                    case ElementTypes::ELEM_SPRING: {
-                                        const ComplexMatrix B(ov_B.xelem(i).complex_matrix_value());
+                                        const ComplexColumnVector B(ov_B.xelem(i).complex_column_vector_value());
 
-                                        if (B.rows() != iDim || B.columns() != 1) {
+                                        if (B.rows() != iDim) {
                                              throw std::runtime_error("mesh.elements.springs(i).F: dimensions do not match");
                                         }
 
-                                        pElem->Insert<ElemSpring<std::complex<double>, ComplexMatrix>>(i + 1, X, nullptr, elem_nodes, A, B);
+                                        pElem->Insert<ElemSpring<std::complex<double>, ComplexMatrix, ComplexColumnVector>>(i + 1, X, nullptr, elem_nodes, A, B, load_case.numel());
                                    } break;
                                    case ElementTypes::ELEM_DASHPOT:
-                                        pElem->Insert<ElemDashpot<std::complex<double>, ComplexMatrix>>(i + 1, X, nullptr, elem_nodes, A);
+                                        pElem->Insert<ElemDashpot<std::complex<double>, ComplexMatrix, ComplexColumnVector>>(i + 1, X, nullptr, elem_nodes, A);
                                         break;
                                    default:
                                         FEM_ASSERT(false);
@@ -19067,7 +19079,7 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                case ElementTypes::ELEM_SFNCON10S: {
 #if HAVE_NLOPT == 1
                     constexpr unsigned uFlags = SurfToNodeConstrBase::CF_IGNORE_NODES_OUT_OF_RANGE;
-                    SurfToNodeConstrBase::BuildContacts(nodes, elements, oElemType, uFlags, rgElemBlocks, oDof.GetDomain());
+                    SurfToNodeConstrBase::BuildContacts(nodes, elements, oElemType, uFlags, rgElemBlocks, oDof.GetDomain(), load_case.numel());
 #else
                     throw std::runtime_error(SurfToNodeConstrBase::szErrCompileWithNlopt);
 #endif
