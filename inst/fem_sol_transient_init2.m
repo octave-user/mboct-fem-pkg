@@ -14,7 +14,8 @@
 ## along with this program; If not, see <http://www.gnu.org/licenses/>.
 
 ## -*- texinfo -*-
-## @deftypefn {Function File} [@var{data}, @var{dU_dt2_0}, @var{res}] = fem_sol_transient_init(@var{dof_map}, @var{mat_ass}, @var{dt}, @var{options}, @var{U_0}, @var{dU_dt_0}, @var{R_0})
+## @deftypefn {Function File} [@var{data}] = fem_sol_transient_init(@var{dof_map}, @var{mat_ass}, @var{dt}, @var{options})
+## @deftypefnx {} [@var{data}, @var{dU_dt2_0}, @var{res}] = fem_sol_transient_init(@var{dof_map}, @var{mat_ass}, @var{dt}, @var{options}, @var{U_0}, @var{dU_dt_0}, @var{R_0})
 ## Initialize the transient solver
 ##
 ## @var{dof_map} @dots{} Degree of freedom mapping returned from fem_ass_dof_map

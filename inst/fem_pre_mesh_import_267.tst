@@ -191,7 +191,7 @@
 %!                                        FEM_VEC_LOAD_CONSISTENT], ...
 %!                                       load_case);
 %!   if (eliminate)
-%!     [Tred, Kred, Mred, Rred] = fem_cms_constr_elim(mesh, dof_map, mat_ass);
+%!     [Tred, Mred, ~, Kred, Rred] = fem_cms_constr_elim(dof_map, mat_ass);
 %!     opt_ls.refine_max_iter = int32(100);
 %!     Kfact = fem_sol_factor(Kred, opt_ls);
 %!     Ured = Kfact \ Rred;

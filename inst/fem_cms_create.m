@@ -405,7 +405,7 @@ function [mesh, mat_ass, dof_map, sol_eig, cms_opt] = fem_cms_create(mesh, load_
           fprintf(stderr, "eliminating multipliers of Lagrange ...\n");
         endif
 
-        [Tc, Kc, Mc] = fem_cms_constr_elim(mesh, dof_map, mat_ass);
+        [Tc, Mc, ~, Kc] = fem_cms_constr_elim(dof_map, mat_ass);
 
         if (cms_opt.verbose)
           fprintf(stderr, "solving for normal modes ...\n");
