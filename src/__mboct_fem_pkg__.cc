@@ -4995,7 +4995,7 @@ protected:
                                    HUe_i += H.xelem(i + iNumDisp * j) * Ue.xelem(j);
                               }
 
-                              Wl -= oElemData.oGravity.g.xelem(i + iNumLoads * l) * HUe_i * rho * detJ * alpha;
+                              Wl -= oElemData.oGravity.g.xelem(i + iNumDisp * l) * HUe_i * rho * detJ * alpha;
                          }
 
                          atomic_fetch_add_float(Wpot.xelem(l), Wl);
