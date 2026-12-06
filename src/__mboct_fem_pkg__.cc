@@ -2407,8 +2407,8 @@ public:
           for (octave_idx_type l = 0; l < iNumLoads; ++l) {
                for (octave_idx_type j = 0; j < iNumNodes; ++j) {
                     for (octave_idx_type k = 0; k < iNumDisp; ++k) {
-                         FEM_ASSERT(nodes(j).value() > 0);
-                         FEM_ASSERT(nodes(j).value() <= U.dim1());
+                         FEM_ASSERT(this->nodes(j).value() > 0);
+                         FEM_ASSERT(this->nodes(j).value() <= U.dim1());
                          Ue.xelem(iNumDisp * j + k) = U.xelem(this->nodes.xelem(j).value() - 1 + iNumNodesMesh * (k + 6 * l));
                     }
                }
@@ -2459,8 +2459,8 @@ class ElemDashpot: public ElemSpringDashpotBase<ScalarType, MatType, VecType>
 public:
      ElemDashpot(ElementTypes::TypeId eltype, octave_idx_type id, const Matrix& X, const Material* material, const int32NDArray& nodes, const MatType& D)
           :BaseType(eltype, id, X, material, nodes), D(D) {
-          FEM_ASSERT(D.rows() == nodes.numel() * 6);
-          FEM_ASSERT(D.columns() == nodes.numel() * 6);
+          FEM_ASSERT(D.rows() == this->nodes.numel() * 6);
+          FEM_ASSERT(D.columns() == this->nodes.numel() * 6);
      }
 
      virtual void Extract(octave_idx_type& idx, octave_map& sElem) const override {
@@ -2654,7 +2654,7 @@ public:
 
           for (octave_idx_type i = 0; i < Khtau.rows(); ++i) {
                for (octave_idx_type j = 0; j < Khtau.columns(); ++j) {
-                    std::cerr << std::setw(6) << ElemSpring<ScalarType, MatType>::RealPart(Khtau.xelem(i, j)) << ' ';
+                    std::cerr << std::setw(6) << ElemSpring<ScalarType, MatType, VecType>::RealPart(Khtau.xelem(i, j)) << ' ';
                }
 
                std::cerr << "\n";
@@ -2681,7 +2681,7 @@ public:
 
           for (octave_idx_type i = 0; i < Khtau_Hf.rows(); ++i) {
                for (octave_idx_type j = 0; j < Khtau_Hf.columns(); ++j) {
-                    std::cerr << std::setw(6) << ElemSpring<ScalarType, MatType>::RealPart(Khtau_Hf.xelem(i, j)) << ' ';
+                    std::cerr << std::setw(6) << ElemSpring<ScalarType, MatType, VecType>::RealPart(Khtau_Hf.xelem(i, j)) << ' ';
                }
 
                std::cerr << "\n";
@@ -2693,7 +2693,7 @@ public:
 
           for (octave_idx_type i = 0; i < KHtau.rows(); ++i) {
                for (octave_idx_type j = 0; j < KHtau.columns(); ++j) {
-                    std::cerr << std::setw(6) << ElemSpring<ScalarType, MatType>::RealPart(KHtau.xelem(i, j)) << ' ';
+                    std::cerr << std::setw(6) << ElemSpring<ScalarType, MatType, VecType>::RealPart(KHtau.xelem(i, j)) << ' ';
                }
 
                std::cerr << "\n";
@@ -3763,7 +3763,6 @@ public:
 
           FEM_ASSERT(Udot.ndims() >= 2);
           FEM_ASSERT(Udot.dim2() == 6);
-          FEM_ASSERT(iNumDof == 6 * iNumNodes);
           FEM_ASSERT(Wkin.ndims() == 2);
           FEM_ASSERT(Wkin.dim1() == 1);
           FEM_ASSERT(Wkin.dim2() == iNumLoads);
@@ -3777,7 +3776,7 @@ public:
           for (octave_idx_type l = 0; l < iNumLoads; ++l) {
                for (octave_idx_type k = 0; k < 6; ++k) {
                     FEM_ASSERT(nodes(0).value() > 0);
-                    FEM_ASSERT(nodes(0).value() <= U.dim1());
+                    FEM_ASSERT(nodes(0).value() <= Udot.dim1());
                     Udote.xelem(k) = Udot.xelem(nodes.xelem(0).value() - 1 + iNumNodesMesh * (k + 6 * l));
                }
 
