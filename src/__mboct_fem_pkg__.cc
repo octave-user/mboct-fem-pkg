@@ -2385,7 +2385,7 @@ public:
           switch (eMatType) {
           case BaseType::SCA_STRAIN_ENERGY_RE:
                StrainEnergy(oSolution.GetField(PostProcData::SCA_G_STRAIN_ENERGY_RE, this->eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, this->eltype));
-               break;               
+               break;
           case BaseType::SCA_POTENTIAL_ENERGY_RE:
                StrainEnergy(oSolution.GetField(PostProcData::SCA_G_POTENTIAL_ENERGY_RE, this->eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, this->eltype));
                break;
@@ -17308,9 +17308,7 @@ DEFUN_DLD(fem_ass_dof_map, args, nargout,
                dof_map.assign("edof", m_edof);
           }
 
-          if (inumlambda) {
-               dof_map.assign("idx_lambda", idx_lambda);
-          }
+          dof_map.assign("idx_lambda", idx_lambda);
 
           dof_map.assign("totdof", octave_int32(icurrdof));
 
