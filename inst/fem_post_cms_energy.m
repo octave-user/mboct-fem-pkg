@@ -42,6 +42,7 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
 
     sol_dyn.bodies(i).Wkin = zeros(1, numel(sol_dyn.t));
     sol_dyn.bodies(i).Wpot = zeros(1, numel(sol_dyn.t));
+    sol_dyn.bodies(i).Wtau = zeros(1, numel(sol_dyn.t));
     sol_dyn.bodies(i).Wdiss = zeros(1, numel(sol_dyn.t));
 
     for j=1:columns(sol_dyn.bodies(i).X)
@@ -73,9 +74,11 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
                                                  [FEM_SCA_KINETIC_ENERGY_RE], ...
                                                  load_case_tmp_j, ...
                                                  sol_tmp_j);
-      sol_dyn.bodies(i).Wpot(j) = 0.5 * q.' * Kred * q - g.' * (dm * X0 + R0 * (S + Inv3 * q));
+      sol_dyn.bodies(i).Wtau(j) = 0.5 * q.' * Kred * q;
+      sol_dyn.bodies(i).Wpot(j) = -g.' * (dm * X0 + R0 * (S + Inv3 * q));
       sol_dyn.bodies(i).Wdiss(j) = qdot.' * Dred * qdot;
     endfor
+    sol_dyn.bodies(i).Wpot += sol_dyn.bodies(i).Wtau;
     sol_dyn.bodies(i).Wdiss = cumtrapz(sol_dyn.t, sol_dyn.bodies(i).Wdiss);
   endfor
 endfunction
