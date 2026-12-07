@@ -43,7 +43,7 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
     sol_dyn.bodies(i).Wkin = zeros(1, numel(sol_dyn.t));
     sol_dyn.bodies(i).Wpot = zeros(1, numel(sol_dyn.t));
     sol_dyn.bodies(i).Wtau = zeros(1, numel(sol_dyn.t));
-    sol_dyn.bodies(i).Wdiss = zeros(1, numel(sol_dyn.t) - 1);
+    sol_dyn.bodies(i).Wdiss = zeros(1, numel(sol_dyn.t));
 
     for j=1:columns(sol_dyn.bodies(i).X)
       U = fem_post_cms_expand_body(cms_data(i).mesh, ...
@@ -76,14 +76,9 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
                                                  sol_tmp_j);
       sol_dyn.bodies(i).Wtau(j) = 0.5 * q.' * Kred * q;
       sol_dyn.bodies(i).Wpot(j) = -g.' * (dm * X0 + R0 * (S + Inv3 * q));
-    endfor
-
-    for j=1:columns(sol_dyn.bodies(i).X) - 1
-      qdot = mean(sol_dyn.bodies(i).qdot(:, j:j + 1), 2);
       sol_dyn.bodies(i).Wdiss(j) = qdot.' * Dred * qdot;
     endfor
-
     sol_dyn.bodies(i).Wpot += sol_dyn.bodies(i).Wtau;
-    sol_dyn.bodies(i).Wdiss = [0, cumsum((sol_dyn.t(2:end) - sol_dyn.t(1:end - 1)).' .* sol_dyn.bodies(i).Wdiss)];
+    sol_dyn.bodies(i).Wdiss = cumtrapz(sol_dyn.t, sol_dyn.bodies(i).Wdiss);
   endfor
 endfunction
