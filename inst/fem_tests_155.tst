@@ -29,3 +29,15 @@
 %!  cms_data.cms_opt] = fem_cms_create(mesh, ...
 %!                                     load_case_dof, ...
 %!                                     cms_opt);
+%! filename = [];
+%! unwind_protect
+%!   filename = tempname();
+%!   fem_cms_export(filename, cms_data.mesh, cms_data.dof_map, cms_data.mat_ass, cms_data.cms_opt);
+%! unwind_protect_cleanup
+%!   if (~isempty(filename))
+%!     files = dir([filename, "*"]);
+%!     for i=1:numel(files)
+%!       [status, msg] = unlink(fullfile(files(i).folder, files(i).name));
+%!     endfor
+%!   endif
+%! end_unwind_protect
