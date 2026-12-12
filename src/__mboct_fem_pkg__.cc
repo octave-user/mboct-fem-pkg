@@ -3752,6 +3752,24 @@ public:
 
      virtual void PostProcElem(FemMatrixType eMatType, PostProcData& oSolution) const override {
           switch (eMatType) {
+          case MAT_INERTIA_INV3:
+          case MAT_INERTIA_INV4:
+          case MAT_INERTIA_INV5:
+          case MAT_INERTIA_INV8:
+          case MAT_INERTIA_INV9:
+          case MAT_INERTIA_INV10:
+          case MAT_INERTIA_INV11:
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    if (lcg.xelem(i)) {
+                         warning_with_id("mboct-fem-pkg:invalid-mesh", "mesh.elements.bodies(%Ld).lcg is not zero which is mandatory for MBDyn", static_cast<long long>(id));
+                    }
+               }
+               break;
+          default:
+               break;
+          }
+          
+          switch (eMatType) {
           case SCA_KINETIC_ENERGY_RE:
                KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
                break;
