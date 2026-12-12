@@ -2086,6 +2086,10 @@ public:
 
           beta *= dScale;
 
+          if (beta == 0.) {
+               throw std::runtime_error("beta must not be zero required for mesh.elements.joints");
+          }
+
           switch (eMatType) {
           case MAT_STIFFNESS:
           case MAT_STIFFNESS_SYM:
