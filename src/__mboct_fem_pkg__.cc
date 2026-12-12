@@ -1427,6 +1427,8 @@ public:
           SCA_KINETIC_ENERGY_RE          = (46u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY  | DofMap::DO_STRUCTURAL,
           SCA_STRAIN_ENERGY_RE           = (47u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY  | DofMap::DO_STRUCTURAL,
           SCA_POTENTIAL_ENERGY_RE        = (48u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY  | DofMap::DO_STRUCTURAL,
+          MAT_INERTIA_INV10              = (49u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY | DofMap::DO_STRUCTURAL,
+          MAT_INERTIA_INV11              = (50u << MAT_ID_SHIFT) | MAT_TYPE_ARRAY | DofMap::DO_STRUCTURAL,
           VEC_COLL_MASS                  = MAT_MASS | MAT_COLL_PNT_OUTPUT,
           VEC_COLL_STIFFNESS             = MAT_STIFFNESS | MAT_COLL_PNT_OUTPUT,
           VEC_COLL_HEAT_CAPACITY         = MAT_HEAT_CAPACITY | MAT_COLL_PNT_OUTPUT,
@@ -1437,7 +1439,7 @@ public:
           VEC_COLL_STIFF_FLUID_STRUCT    = MAT_STIFFNESS_FLUID_STRUCT_RE | MAT_COLL_PNT_OUTPUT
      };
 
-     static constexpr unsigned MAT_TYPE_COUNT = 48u;
+     static constexpr unsigned MAT_TYPE_COUNT = 50u;
 
      static unsigned GetMatTypeIndex(FemMatrixType eMatType) {
           unsigned i = ((eMatType & static_cast<unsigned>(MAT_ID_MASK)) >> MAT_ID_SHIFT) - 1u;
@@ -1540,6 +1542,8 @@ public:
           SCA_G_KINETIC_ENERGY_RE,           // total kinetic energy
           SCA_G_STRAIN_ENERGY_RE,            // total strain energy
           SCA_G_POTENTIAL_ENERGY_RE,         // total potential energy
+          MAT_G_STRUCT_INERTIA_INV10_RE,     // MBDyn's modal invariant 10
+          MAT_G_STRUCT_INERTIA_INV11_RE,     // MBDyn's modal invariant 11
           FIELD_COUNT_RE,
           UNKNOWN_FIELD_RE = ~0u
      };
@@ -1729,6 +1733,8 @@ public:
           case MAT_G_STRUCT_INERTIA_INV5_RE:
           case MAT_G_STRUCT_INERTIA_INV8_RE:
           case MAT_G_STRUCT_INERTIA_INV9_RE:
+          case MAT_G_STRUCT_INERTIA_INV10_RE:
+          case MAT_G_STRUCT_INERTIA_INV11_RE:
                return true;
           default:
                return false;
@@ -1816,7 +1822,9 @@ private:
                                                              "vel",
                                                              "Wkin",
                                                              "Wtau",
-                                                             "Wpot"}; // FIXME: add missing field names
+                                                             "Wpot",
+                                                             "Inv10",
+                                                             "Inv11"}; // FIXME: add missing field names
 };
 
 template <typename T>
@@ -3751,8 +3759,314 @@ public:
           case SCA_POTENTIAL_ENERGY_RE:
                PotentialEnergy(oSolution.GetField(PostProcData::SCA_G_POTENTIAL_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
                break;
+
+          case VEC_INERTIA_M1:
+               InertiaMoment1(oSolution.GetField(PostProcData::VEC_G_STRUCT_INERTIA_M1_RE, eltype));
+               break;
+
+          case MAT_INERTIA_J:
+               InertiaMatrix(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_J_RE, eltype));
+               break;
+
+          case MAT_INERTIA_INV3:
+               InertiaInv3(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_INV3_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
+
+          case MAT_INERTIA_INV4:
+               InertiaInv4(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_INV4_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
+
+          case MAT_INERTIA_INV5:
+               InertiaInv5(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_INV5_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
+
+          case MAT_INERTIA_INV8:
+               InertiaInv8(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_INV8_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
+
+          case MAT_INERTIA_INV9:
+               InertiaInv9(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_INV9_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
+
+          case MAT_INERTIA_INV10:
+               InertiaInv10(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_INV10_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
+
+          case MAT_INERTIA_INV11:
+               InertiaInv11(oSolution.GetField(PostProcData::MAT_G_STRUCT_INERTIA_INV11_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_DISPLACEMENT_RE, eltype));
+               break;
           default:
                break;
+          }
+     }
+
+     void InertiaMoment1(NDArray& S) const {
+          FEM_ASSERT(X.rows() == 6);
+          FEM_ASSERT(S.ndims() == 2);
+          FEM_ASSERT(S.rows() == 3);
+          FEM_ASSERT(S.columns() == 1);
+
+          for (octave_idx_type l = 0; l < 3; ++l) {
+               atomic_fetch_add_float(S.xelem(l), m * (lcg.xelem(l) + X.xelem(l)));
+          }
+     }
+
+     void InertiaMatrix(NDArray& Inv7) const {
+          FEM_ASSERT(X.rows() == 6);
+          FEM_ASSERT(Inv7.ndims() == 2);
+          FEM_ASSERT(Inv7.rows() == 3);
+          FEM_ASSERT(Inv7.columns() == 3);
+
+          Matrix skew_f(3, 3, 0.);
+
+          skew_f.xelem(0 + 3 * 1) = -(lcg.xelem(2) + X.xelem(2));
+          skew_f.xelem(1 + 3 * 0) = lcg.xelem(2) + X.xelem(2);
+          skew_f.xelem(0 + 3 * 2) = lcg.xelem(1) + X.xelem(1);
+          skew_f.xelem(2 + 3 * 0) = -(lcg.xelem(1) + X.xelem(1));
+          skew_f.xelem(1 + 3 * 2) = -(lcg.xelem(0) + X.xelem(0));
+          skew_f.xelem(2 + 3 * 1) = lcg.xelem(0) + X.xelem(0);
+
+          for (octave_idx_type j = 0; j < 3; ++j) {
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    double Jij = J.xelem(i + 3 * j);
+
+                    for (octave_idx_type k = 0; k < 3; ++k) {
+                         Jij += m * skew_f.xelem(k + 3 * i) * skew_f.xelem(k + 3 * j);
+                    }
+
+                    atomic_fetch_add_float(Inv7.xelem(i + 3 * j), Jij);
+               }
+          }
+     }
+
+     void InertiaInv3(NDArray& Inv3, const NDArray& U) const {
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumModes = U.ndims() >= 3 ? U.dim3() : 1;
+
+          FEM_ASSERT(U.ndims() == 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(Inv3.ndims() == 2);
+          FEM_ASSERT(Inv3.rows() == 3);
+          FEM_ASSERT(Inv3.columns() == iNumModes);
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
+          for (octave_idx_type j = 0; j < iNumModes; ++j) {
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    atomic_fetch_add_float(Inv3.xelem(i + 3 * j), m * U.xelem(inode + iNumNodesMesh * (i + 6 * j)));
+               }
+          }
+     }
+
+     void InertiaInv4(NDArray& Inv4, const NDArray& U) const {
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumModes = U.ndims() >= 3 ? U.dim3() : 1;
+
+          FEM_ASSERT(U.ndims() == 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(Inv4.ndims() == 2);
+          FEM_ASSERT(Inv4.rows() == 3);
+          FEM_ASSERT(Inv4.columns() == iNumModes);
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
+          Matrix skew_f(3, 3, 0.);
+
+          skew_f.xelem(0 + 3 * 1) = -(lcg.xelem(2) + X.xelem(2));
+          skew_f.xelem(1 + 3 * 0) = lcg.xelem(2) + X.xelem(2);
+          skew_f.xelem(0 + 3 * 2) = lcg.xelem(1) + X.xelem(1);
+          skew_f.xelem(2 + 3 * 0) = -(lcg.xelem(1) + X.xelem(1));
+          skew_f.xelem(1 + 3 * 2) = -(lcg.xelem(0) + X.xelem(0));
+          skew_f.xelem(2 + 3 * 1) = lcg.xelem(0) + X.xelem(0);
+
+          for (octave_idx_type j = 0; j < iNumModes; ++j) {
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    double Inv4ij = 0.;
+
+                    for (octave_idx_type k = 0; k < 3; ++k) {
+                         Inv4ij += m * skew_f.xelem(i + 3 * k) * U.xelem(inode + iNumNodesMesh * (k + 6 * j));
+                         Inv4ij += J.xelem(i + 3 * k) * U.xelem(inode + iNumNodesMesh * (k + 3 + 6 * j));
+                    }
+
+                    atomic_fetch_add_float(Inv4.xelem(i + 3 * j), Inv4ij);
+               }
+          }
+     }
+
+     void InertiaInv5(NDArray& Inv5, const NDArray& U) const {
+          const octave_idx_type iNumModes = U.ndims() >= 3 ? U.dim3() : 1;
+          const octave_idx_type iNumNodesMesh = U.dim1();
+
+          FEM_ASSERT(U.ndims() == 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(Inv5.ndims() == 3);
+          FEM_ASSERT(Inv5.dim1() == 3);
+          FEM_ASSERT(Inv5.dim2() == iNumModes);
+          FEM_ASSERT(Inv5.dim3() == iNumModes);
+          FEM_ASSERT(3 == Inv5.dim1());
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
+          ColumnVector Uj(3), Uk(3);
+
+          for (octave_idx_type j = 0; j < iNumModes; ++j) {
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    Uj.xelem(i) = U.xelem(inode + iNumNodesMesh * (i + 6 * j));
+               }
+
+               for (octave_idx_type k = 0; k < iNumModes; ++k) {
+                    for (octave_idx_type i = 0; i < 3; ++i) {
+                         Uk.xelem(i) = U.xelem(inode + iNumNodesMesh * (i + 6 * k));
+                    }
+
+                    atomic_fetch_add_float(Inv5.xelem(0 + 3 * (k + iNumModes * j)), m * (Uj.xelem(1) * Uk.xelem(2) - Uj.xelem(2) * Uk.xelem(1)));
+                    atomic_fetch_add_float(Inv5.xelem(1 + 3 * (k + iNumModes * j)), m * (Uj.xelem(2) * Uk.xelem(0) - Uj.xelem(0) * Uk.xelem(2)));
+                    atomic_fetch_add_float(Inv5.xelem(2 + 3 * (k + iNumModes * j)), m * (Uj.xelem(0) * Uk.xelem(1) - Uj.xelem(1) * Uk.xelem(0)));
+               }
+          }
+     }
+
+     void InertiaInv8(NDArray& Inv8, const NDArray& U) const {
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumModes = U.ndims() >= 3 ? U.dim3() : 1;
+
+          FEM_ASSERT(X.rows() == 6);
+          FEM_ASSERT(U.ndims() == 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(Inv8.ndims() == 3);
+          FEM_ASSERT(Inv8.dim1() == 3);
+          FEM_ASSERT(Inv8.dim2() == 3);
+          FEM_ASSERT(Inv8.dim3() == iNumModes);
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
+          ColumnVector Ui(3), fi(3);
+
+          for (octave_idx_type i = 0; i < 3; ++i) {
+               fi.xelem(i) = X.xelem(i) + lcg.xelem(i);
+          }
+
+          for (octave_idx_type j = 0; j < iNumModes; ++j) {
+               for (octave_idx_type l = 0; l < 3; ++l) {
+                    Ui.xelem(l) = U.xelem(inode + iNumNodesMesh * (l + 6 * j));
+               }
+
+               atomic_fetch_add_float(Inv8.xelem(0 + 3 * (0 + 3 * j)), (fi.xelem(2) * Ui.xelem(2) + fi.xelem(1) * Ui.xelem(1)) * m);
+               atomic_fetch_add_float(Inv8.xelem(1 + 3 * (0 + 3 * j)), -fi.xelem(0) * Ui.xelem(1) * m);
+               atomic_fetch_add_float(Inv8.xelem(2 + 3 * (0 + 3 * j)), -fi.xelem(0) * Ui.xelem(2) * m);
+               atomic_fetch_add_float(Inv8.xelem(0 + 3 * (1 + 3 * j)), -Ui.xelem(0) * fi.xelem(1) * m);
+               atomic_fetch_add_float(Inv8.xelem(1 + 3 * (1 + 3 * j)), (fi.xelem(2) * Ui.xelem(2) + fi.xelem(0) * Ui.xelem(0)) * m);
+               atomic_fetch_add_float(Inv8.xelem(2 + 3 * (1 + 3 * j)), -fi.xelem(1) * Ui.xelem(2) * m);
+               atomic_fetch_add_float(Inv8.xelem(0 + 3 * (2 + 3 * j)), -Ui.xelem(0) * fi.xelem(2) * m);
+               atomic_fetch_add_float(Inv8.xelem(1 + 3 * (2 + 3 * j)), -Ui.xelem(1) * fi.xelem(2) * m);
+               atomic_fetch_add_float(Inv8.xelem(2 + 3 * (2 + 3 * j)), (fi.xelem(1) * Ui.xelem(1) + fi.xelem(0) * Ui.xelem(0)) * m);
+          }
+     }
+
+     void InertiaInv9(NDArray& Inv9, const NDArray& U) const {
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumModes = U.ndims() >= 3 ? U.dim3() : 1;
+
+          FEM_ASSERT(U.ndims() == 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(Inv9.ndims() == 4);
+          FEM_ASSERT(Inv9.dim1() == 3);
+          FEM_ASSERT(Inv9.dim2() == 3);
+          FEM_ASSERT(Inv9.dim3() == iNumModes);
+          FEM_ASSERT(Inv9.dims()(3) == iNumModes);
+
+          ColumnVector Uj(3), Uk(3);
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
+               for (octave_idx_type j = 0; j < iNumModes; ++j) {
+                    for (octave_idx_type i = 0; i < 3; ++i) {
+                         Uj.xelem(i) = U.xelem(inode + iNumNodesMesh * (i + 6 * j));
+                    }
+
+                    for (octave_idx_type k = 0; k < iNumModes; ++k) {
+                         for (octave_idx_type i = 0; i < 3; ++i) {
+                              Uk.xelem(i) = U.xelem(inode + iNumNodesMesh * (i + 6 * k));
+                         }
+
+                         const octave_idx_type jk = j + k * Inv9.dim3();
+
+                         atomic_fetch_add_float(Inv9.xelem(0 + 3 * (0 + 3 * jk)), (-Uj.xelem(2) * Uk.xelem(2) - Uj.xelem(1) * Uk.xelem(1)) * m);
+                         atomic_fetch_add_float(Inv9.xelem(1 + 3 * (0 + 3 * jk)), Uj.xelem(0) * Uk.xelem(1) * m);
+                         atomic_fetch_add_float(Inv9.xelem(2 + 3 * (0 + 3 * jk)), Uj.xelem(0) * Uk.xelem(2) * m);
+                         atomic_fetch_add_float(Inv9.xelem(0 + 3 * (1 + 3 * jk)), Uk.xelem(0) * Uj.xelem(1) * m);
+                         atomic_fetch_add_float(Inv9.xelem(1 + 3 * (1 + 3 * jk)), (-Uj.xelem(2) * Uk.xelem(2) - Uj.xelem(0) * Uk.xelem(0)) * m);
+                         atomic_fetch_add_float(Inv9.xelem(2 + 3 * (1 + 3 * jk)), Uj.xelem(1) * Uk.xelem(2) * m);
+                         atomic_fetch_add_float(Inv9.xelem(0 + 3 * (2 + 3 * jk)), Uk.xelem(0) * Uj.xelem(2) * m);
+                         atomic_fetch_add_float(Inv9.xelem(1 + 3 * (2 + 3 * jk)), Uk.xelem(1) * Uj.xelem(2) * m);
+                         atomic_fetch_add_float(Inv9.xelem(2 + 3 * (2 + 3 * jk)), (-Uj.xelem(1) * Uk.xelem(1) - Uj.xelem(0) * Uk.xelem(0)) * m);
+                    }
+               }
+     }
+
+     void InertiaInv10(NDArray& Inv10, const NDArray& U) const {
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumModes = U.ndims() >= 3 ? U.dim3() : 1;
+
+          FEM_ASSERT(X.rows() == 6);
+          FEM_ASSERT(U.ndims() == 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(Inv10.ndims() == 3);
+          FEM_ASSERT(Inv10.dim1() == 3);
+          FEM_ASSERT(Inv10.dim2() == 3);
+          FEM_ASSERT(Inv10.dim3() == iNumModes);
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
+          Matrix skew_Vi(3, 3, 0.);
+
+          for (octave_idx_type j = 0; j < iNumModes; ++j) {
+               skew_Vi.xelem(0 + 3 * 1) = -U.xelem(inode + iNumNodesMesh * (2 + 3 + 6 * j));
+               skew_Vi.xelem(1 + 3 * 0) = U.xelem(inode + iNumNodesMesh * (2 + 3 + 6 * j));
+               skew_Vi.xelem(0 + 3 * 2) = U.xelem(inode + iNumNodesMesh * (1 + 3 + 6 * j));
+               skew_Vi.xelem(2 + 3 * 0) = -U.xelem(inode + iNumNodesMesh * (1 + 3 + 6 * j));
+               skew_Vi.xelem(1 + 3 * 2) = -U.xelem(inode + iNumNodesMesh * (0 + 3 + 6 * j));
+               skew_Vi.xelem(2 + 3 * 1) = U.xelem(inode + iNumNodesMesh * (0 + 3 + 6 * j));
+
+               for (octave_idx_type k = 0; k < 3; ++k) {
+                    for (octave_idx_type l = 0; l < 3; ++l) {
+                         double Inv10jkl = 0.;
+                         for (octave_idx_type m = 0; m < 3; ++m) {
+                              Inv10jkl += skew_Vi.xelem(k + 3 * m) * J.xelem(m + 3 * l);
+                         }
+                         atomic_fetch_add_float(Inv10.xelem(k + 3 * (l + 3 * j)), Inv10jkl);
+                    }
+               }
+          }
+     }
+
+     void InertiaInv11(NDArray& Inv11, const NDArray& U) const {
+          const octave_idx_type iNumNodesMesh = U.dim1();
+          const octave_idx_type iNumModes = U.ndims() >= 3 ? U.dim3() : 1;
+
+          FEM_ASSERT(U.ndims() == 3);
+          FEM_ASSERT(U.dim2() == 6);
+          FEM_ASSERT(Inv11.ndims() == 2);
+          FEM_ASSERT(Inv11.rows() == 3);
+          FEM_ASSERT(Inv11.columns() == iNumModes);
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+          ColumnVector Vi(3);
+
+          for (octave_idx_type j = 0; j < iNumModes; ++j) {
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    Vi.xelem(i) = U.xelem(inode + iNumNodesMesh * (i + 3 + 6 * j));
+               }
+
+               for (octave_idx_type i = 0; i < 3; ++i) {
+                    double Inv11ij = 0.;
+
+                    for (octave_idx_type k = 0; k < 3; ++k) {
+                         Inv11ij += J.xelem(i + 3 * k) * Vi.xelem(k);
+                    }
+
+                    atomic_fetch_add_float(Inv11.xelem(i + 3 * j), Inv11ij);
+               }
           }
      }
 
@@ -3767,6 +4081,8 @@ public:
           FEM_ASSERT(Wkin.dim1() == 1);
           FEM_ASSERT(Wkin.dim2() == iNumLoads);
 
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
           Matrix Me(iNumDof, iNumDof, 0.);
           MeshInfo info;
 
@@ -3777,7 +4093,7 @@ public:
                for (octave_idx_type k = 0; k < 6; ++k) {
                     FEM_ASSERT(nodes(0).value() > 0);
                     FEM_ASSERT(nodes(0).value() <= Udot.dim1());
-                    Udote.xelem(k) = Udot.xelem(nodes.xelem(0).value() - 1 + iNumNodesMesh * (k + 6 * l));
+                    Udote.xelem(k) = Udot.xelem(inode + iNumNodesMesh * (k + 6 * l));
                }
 
                double Wkinl = 0.;
@@ -3824,10 +4140,11 @@ public:
           skew_lcg.xelem(2 + 3 * 1) = lcg.xelem(0);
 
           ColumnVector Ue(6);
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
 
           for (octave_idx_type j = 0; j < iNumLoads; ++j) {
                for (octave_idx_type i = 0; i < 6; ++i) {
-                    Ue.xelem(i) = U.xelem(nodes.xelem(0).value() - 1 + iNumNodesMesh * (i + 6 * j));
+                    Ue.xelem(i) = U.xelem(inode + iNumNodesMesh * (i + 6 * j));
                }
 
                double Wpotj = 0.;
@@ -16199,6 +16516,8 @@ octave_scalar_map StructuralPostProc(const array<bool, ElementTypes::iGetNumType
 // PKG_ADD: autoload("FEM_MAT_INERTIA_INV5", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_MAT_INERTIA_INV8", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_MAT_INERTIA_INV9", "__mboct_fem_pkg__.oct");
+// PKG_ADD: autoload("FEM_MAT_INERTIA_INV10", "__mboct_fem_pkg__.oct");
+// PKG_ADD: autoload("FEM_MAT_INERTIA_INV11", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_VEC_LOAD_CONSISTENT", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_VEC_LOAD_LUMPED", "__mboct_fem_pkg__.oct");
 // PKG_ADD: autoload("FEM_VEC_STRESS_CAUCH", "__mboct_fem_pkg__.oct");
@@ -16271,6 +16590,8 @@ octave_scalar_map StructuralPostProc(const array<bool, ElementTypes::iGetNumType
 // PKG_DEL: autoload("FEM_MAT_INERTIA_INV5", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_MAT_INERTIA_INV8", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_MAT_INERTIA_INV9", "__mboct_fem_pkg__.oct", "remove");
+// PKG_DEL: autoload("FEM_MAT_INERTIA_INV10", "__mboct_fem_pkg__.oct", "remove");
+// PKG_DEL: autoload("FEM_MAT_INERTIA_INV11", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_VEC_LOAD_CONSISTENT", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_VEC_LOAD_LUMPED", "__mboct_fem_pkg__.oct", "remove");
 // PKG_DEL: autoload("FEM_VEC_STRESS_CAUCH", "__mboct_fem_pkg__.oct", "remove");
@@ -17812,6 +18133,8 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                     case Element::MAT_INERTIA_INV5:
                     case Element::MAT_INERTIA_INV8:
                     case Element::MAT_INERTIA_INV9:
+                    case Element::MAT_INERTIA_INV10:
+                    case Element::MAT_INERTIA_INV11:
                          rgElemUse[ElementTypes::ELEM_RIGID_BODY] = true;
                          [[fallthrough]];
 
@@ -19463,7 +19786,9 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                case Element::MAT_INERTIA_INV4:
                case Element::MAT_INERTIA_INV5:
                case Element::MAT_INERTIA_INV8:
-               case Element::MAT_INERTIA_INV9: {
+               case Element::MAT_INERTIA_INV9:
+               case Element::MAT_INERTIA_INV10:
+               case Element::MAT_INERTIA_INV11: {
                     const octave_idx_type iNumModes = oSolution.GetNumSteps();
                     bool bNeedSolution = false;
                     dim_vector mat_dim;
@@ -19497,6 +19822,17 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                          mat_dim = dim_vector(3, 3, iNumModes, iNumModes);
                          bNeedSolution = true;
                          break;
+
+                    case Element::MAT_INERTIA_INV10:
+                         mat_dim = dim_vector(3, 3, iNumModes);
+                         bNeedSolution = true;
+                         break;
+
+                    case Element::MAT_INERTIA_INV11:
+                         mat_dim = dim_vector(3, iNumModes);
+                         bNeedSolution = true;
+                         break;
+
                     default:
                          FEM_ASSERT(false);
                     }
@@ -19530,6 +19866,12 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
                          break;
                     case Element::MAT_INERTIA_INV9:
                          eFieldType = PostProcData::MAT_G_STRUCT_INERTIA_INV9_RE;
+                         break;
+                    case Element::MAT_INERTIA_INV10:
+                         eFieldType = PostProcData::MAT_G_STRUCT_INERTIA_INV10_RE;
+                         break;
+                    case Element::MAT_INERTIA_INV11:
+                         eFieldType = PostProcData::MAT_G_STRUCT_INERTIA_INV11_RE;
                          break;
                     default:
                          FEM_ASSERT(0);
@@ -19855,6 +20197,8 @@ DEFINE_GLOBAL_CONSTANT(Element, MAT_INERTIA_INV4, "MBDyn's invariant 4 with resp
 DEFINE_GLOBAL_CONSTANT(Element, MAT_INERTIA_INV5, "MBDyn's invarinat 5 with respect to the global reference frame")
 DEFINE_GLOBAL_CONSTANT(Element, MAT_INERTIA_INV8, "MBDyn's invariant 8 with respect to the global reference frame")
 DEFINE_GLOBAL_CONSTANT(Element, MAT_INERTIA_INV9, "MBDyn's invariant 9 with respect to the global reference frame")
+DEFINE_GLOBAL_CONSTANT(Element, MAT_INERTIA_INV10, "MBDyn's invariant 10 with respect to the global reference frame")
+DEFINE_GLOBAL_CONSTANT(Element, MAT_INERTIA_INV11, "MBDyn's invariant 11 with respect to the global reference frame")
 DEFINE_GLOBAL_CONSTANT(Element, MAT_INERTIA_J, "3x3 inertia matrix with respect to the origin of the global reference frame")
 DEFINE_GLOBAL_CONSTANT(Element, MAT_MASS, "complete consistent mass matrix")
 DEFINE_GLOBAL_CONSTANT(Element, MAT_MASS_LUMPED, "diagonal lumped mass matrix")
