@@ -73,7 +73,7 @@ function fem_cms_export(filename, mesh, dof_map, mat_ass, cms_opt)
     fprintf(fd, "## cond(Mred)=%.1e\n", cond(mat_ass.Mred));
     fprintf(fd, "## cond(Kred)=%.1e\n\n", cond(mat_ass.Kred));
 
-    fprintf(fd, "joint: %s, modal, %s,\n", cms_opt.element_name, cms_opt.nodes.modal.name);
+    fprintf(fd, "joint: %s, modal, %s,\n", cms_opt.element.name, cms_opt.nodes.modal.name);
 
     if (isfield(cms_opt, "selected_modes"))
       fprintf(fd, "\t%d,\n", numel(cms_opt.selected_modes));

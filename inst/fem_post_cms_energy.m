@@ -59,6 +59,7 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
       R0 = sol_dyn.bodies(i).R(:, :, j);
       W0 = sol_dyn.bodies(i).W(:, j);
       XP = R0.' * XP0 + skew(R0.' * W0) * (f + U(:, 1:3).') + UP(:, 1:3).';
+      W = R0.' * W0 + UP(:, 4:6).';
 
       g = sol_dyn.g(:, j);
       q = sol_dyn.bodies(i).q(:, j);
@@ -66,7 +67,7 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
 
       sol_tmp_j.vel = zeros(size(cms_data(i).dof_map.ndof));
       sol_tmp_j.vel(:, 1:3) = XP.';
-
+      sol_tmp_j.vel(:, 4:6) = W.';
       load_case_tmp_j = struct();
 
       sol_dyn.bodies(i).Wkin(j) = fem_ass_matrix(cms_data(i).mesh, ...
