@@ -20,7 +20,7 @@
 %! cms_opt.nodes.modal.name = "node_id_modal";
 %! cms_opt.nodes.interfaces(1).number = 1;
 %! cms_opt.nodes.interfaces(1).name = "node_id_interface1";
-%! cms_opt.element_name = "elem_id_modal";
+%! cms_opt.element.name = "elem_id_modal";
 %! cms_opt.solver = "umfpack"; ## FIXME: Pardiso cannot factor the matrix
 %! [cms_data.mesh, ...
 %!  cms_data.mat_ass, ...
