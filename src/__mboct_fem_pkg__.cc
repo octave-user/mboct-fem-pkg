@@ -2086,10 +2086,6 @@ public:
 
           beta *= dScale;
 
-          if (beta == 0.) {
-               throw std::runtime_error("beta must not be zero required for mesh.elements.joints");
-          }
-
           switch (eMatType) {
           case MAT_STIFFNESS:
           case MAT_STIFFNESS_SYM:
@@ -2904,10 +2900,6 @@ public:
 
           const double beta = mat.GetMatrixInfo(eMatType).beta;
 
-          if (beta == 0.) {
-               throw std::runtime_error("beta must not be zero required by mesh.elements.rbe3");
-          }
-
           for (octave_idx_type i = 0; i < 6; ++i) {
                mat.Insert(-beta, ndofidx.xelem(i), edofidx.xelem(i));
                mat.Insert(-beta, edofidx.xelem(i), ndofidx.xelem(i));
@@ -3046,10 +3038,6 @@ private:
 
           const double beta = mat.GetMatrixInfo(eMatType).beta;
 
-          if (beta == 0.) {
-               throw std::runtime_error("beta must not be zero required by mesh.elements.rbe2");
-          }
-
           Matrix B(3, 9, 0.);
 
           // B = [eye(3), -skew(l), -eye(3)]
@@ -3085,10 +3073,6 @@ private:
           }
 
           const double beta = mat.GetMatrixInfo(MAT_STIFFNESS).beta;
-
-          if (beta == 0.) {
-               throw std::runtime_error("beta must not be zero required by mesh.elements.rbe2");
-          }
 
           for (octave_idx_type j = 0; j < U.columns(); ++j) {
                for (octave_idx_type i = 0; i < 3; ++i) {
@@ -8627,6 +8611,8 @@ private:
           case MAT_INERTIA_INV5:
           case MAT_INERTIA_INV8:
           case MAT_INERTIA_INV9:
+          case MAT_INERTIA_INV10:
+          case MAT_INERTIA_INV11:
           case SCA_TOT_MASS:
           case MAT_HEAT_CAPACITY:
           case MAT_MASS_ACOUSTICS_RE:
@@ -8716,6 +8702,8 @@ public:
           case MAT_INERTIA_INV5:
           case MAT_INERTIA_INV8:
           case MAT_INERTIA_INV9:
+          case MAT_INERTIA_INV10:
+          case MAT_INERTIA_INV11:
           case MAT_HEAT_CAPACITY:
           case MAT_MASS_ACOUSTICS_RE:
           case MAT_MASS_ACOUSTICS_IM:
@@ -9230,6 +9218,8 @@ private:
           case MAT_INERTIA_INV5:
           case MAT_INERTIA_INV8:
           case MAT_INERTIA_INV9:
+          case MAT_INERTIA_INV10:
+          case MAT_INERTIA_INV11:
           case MAT_HEAT_CAPACITY:
           case MAT_MASS_ACOUSTICS_RE:
           case MAT_MASS_ACOUSTICS_IM:
@@ -9542,6 +9532,8 @@ private:
           case MAT_INERTIA_INV5:
           case MAT_INERTIA_INV8:
           case MAT_INERTIA_INV9:
+          case MAT_INERTIA_INV10:
+          case MAT_INERTIA_INV11:
           case SCA_TOT_MASS:
           case MAT_HEAT_CAPACITY:
           case MAT_MASS_ACOUSTICS_RE:
