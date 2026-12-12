@@ -2904,6 +2904,10 @@ public:
 
           const double beta = mat.GetMatrixInfo(eMatType).beta;
 
+          if (beta == 0.) {
+               throw std::runtime_error("beta must not be zero required by mesh.elements.rbe3");
+          }
+
           for (octave_idx_type i = 0; i < 6; ++i) {
                mat.Insert(-beta, ndofidx.xelem(i), edofidx.xelem(i));
                mat.Insert(-beta, edofidx.xelem(i), ndofidx.xelem(i));
@@ -3042,6 +3046,10 @@ private:
 
           const double beta = mat.GetMatrixInfo(eMatType).beta;
 
+          if (beta == 0.) {
+               throw std::runtime_error("beta must not be zero required by mesh.elements.rbe2");
+          }
+
           Matrix B(3, 9, 0.);
 
           // B = [eye(3), -skew(l), -eye(3)]
@@ -3077,6 +3085,10 @@ private:
           }
 
           const double beta = mat.GetMatrixInfo(MAT_STIFFNESS).beta;
+
+          if (beta == 0.) {
+               throw std::runtime_error("beta must not be zero required by mesh.elements.rbe2");
+          }
 
           for (octave_idx_type j = 0; j < U.columns(); ++j) {
                for (octave_idx_type i = 0; i < 3; ++i) {
@@ -20160,7 +20172,7 @@ DEFUN_DLD(fem_ass_matrix, args, nargout,
 
           for (octave_idx_type i = 0; i < matrix_type.numel(); ++i) {
                auto eMatType = static_cast<Element::FemMatrixType>(matrix_type.xelem(i).value());
-               beta.xelem(i) = oMatAss.bHaveMatrixInfo(eMatType) ? oMatAss.GetMatrixInfo(eMatType).beta : 0.;
+               beta.xelem(i) = oMatAss.bHaveMatrixInfo(eMatType) ? oMatAss.GetMatrixInfo(eMatType).beta : 1.;
                mat_type.xelem(i) = eMatType;
           }
 
