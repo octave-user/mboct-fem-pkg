@@ -3716,6 +3716,7 @@ public:
           FEM_ASSERT(X.rows() == 6);
           FEM_ASSERT(X.columns() == 1);
           FEM_ASSERT(nodes.numel() == 1);
+          FEM_ASSERT(lcg.numel() == 3);
      }
 
      ElemRigidBody(const ElemRigidBody& oElem)=default;
@@ -3731,6 +3732,16 @@ public:
           case MAT_MASS_SYM_L:
           case MAT_MASS_FLUID_STRUCT_RE:
                pfn = &ElemRigidBody::GlobalMassMatrix;
+               break;
+
+          case MAT_MASS_LUMPED:
+               for (octave_idx_type i = 0; i < lcg.rows(); ++i) {
+                    if (lcg.xelem(i)) {
+                         warning_with_id("mboct-fem-pkg:invalid-mesh", "mesh.elements.bodies(%Ld).lcg is not zero which is mandatory for the lumped mass matrix", static_cast<long long>(id));
+                         break;
+                    }
+               }
+               pfn = &ElemRigidBody::LumpedMassMatrix;
                break;
 
           case MAT_STIFFNESS_TAU0:
@@ -3759,16 +3770,17 @@ public:
           case MAT_INERTIA_INV9:
           case MAT_INERTIA_INV10:
           case MAT_INERTIA_INV11:
-               for (octave_idx_type i = 0; i < 3; ++i) {
+               for (octave_idx_type i = 0; i < lcg.rows(); ++i) {
                     if (lcg.xelem(i)) {
                          warning_with_id("mboct-fem-pkg:invalid-mesh", "mesh.elements.bodies(%Ld).lcg is not zero which is mandatory for MBDyn", static_cast<long long>(id));
+                         break;
                     }
                }
                break;
           default:
                break;
           }
-          
+
           switch (eMatType) {
           case SCA_KINETIC_ENERGY_RE:
                KineticEnergy(oSolution.GetField(PostProcData::SCA_G_KINETIC_ENERGY_RE, eltype), oSolution.GetField(PostProcData::VEC_NO_STRUCT_VELOCITY_RE, eltype));
@@ -4220,6 +4232,19 @@ public:
           }
 
           mat.Insert(A, ndofidx, ndofidx);
+     }
+
+     void LumpedMassMatrix(MatrixAss& mat, const DofMap& dof) const {
+          Matrix A(6, 6, 0.);
+
+          LocalMassMatrix(A);
+
+          const octave_idx_type inode = nodes.xelem(0).value() - 1;
+
+          for (octave_idx_type idof = 0; idof < 6; ++idof) {
+               octave_idx_type ndofidx = dof.GetNodeDofIndex(inode, DofMap::NDOF_DISPLACEMENT, idof);
+               mat.Insert(A.xelem(idof + 6 * idof), ndofidx, ndofidx);
+          }
      }
 
      void GlobalLoadVector(MatrixAss& mat, const DofMap& dof) const {
