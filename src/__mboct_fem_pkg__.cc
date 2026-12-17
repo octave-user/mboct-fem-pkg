@@ -3717,6 +3717,9 @@ public:
           FEM_ASSERT(X.columns() == 1);
           FEM_ASSERT(nodes.numel() == 1);
           FEM_ASSERT(lcg.numel() == 3);
+          FEM_ASSERT(J.rows() == 3);
+          FEM_ASSERT(J.columns() == 3);
+          FEM_ASSERT(g.rows() == 3);
      }
 
      ElemRigidBody(const ElemRigidBody& oElem)=default;
@@ -3741,6 +3744,16 @@ public:
                          break;
                     }
                }
+
+               for (octave_idx_type j = 0; j < 3; ++j) {
+                    for (octave_idx_type i = 0; i < 3; ++i) {
+                         if (i != j && J.xelem(i + 3 * j)) {
+                              warning_with_id("mboct-fem-pkg:invalid-mesh", "mesh.elements.bodies(%Ld).J is not diagonal which is mandatory for the lumped mass matrix", static_cast<long long>(id));
+                              goto exit_loop;
+                         }
+                    }
+               }
+          exit_loop:
                pfn = &ElemRigidBody::LumpedMassMatrix;
                break;
 
