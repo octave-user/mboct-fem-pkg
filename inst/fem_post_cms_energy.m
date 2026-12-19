@@ -28,6 +28,10 @@
 ## @end deftypefn
 
 function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
+  if (nargin ~= 2 || nargout > 1)
+    print_usage();
+  endif
+
   if (~isfield(sol_dyn, "g"))
     error("missing field sol_dyn.g");
   endif
