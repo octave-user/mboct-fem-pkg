@@ -45,7 +45,7 @@ jobs:
         run: |
            sudo apt-get install libglu1-mesa
            GMSH_URL="http://www.gmsh.info/bin/Linux/"
-           GMSH_VERSION="stable"
+           GMSH_VERSION="4.15.2"
            GMSH_TAR="gmsh-${GMSH_VERSION}-Linux64.tgz"
            wget "${GMSH_URL}${GMSH_TAR}"
            tar -zxvf "${GMSH_TAR}"
@@ -108,7 +108,7 @@ jobs:
           MBD_ARGS_ENABLE="--enable-octave --enable-multithread --disable-Werror --enable-install_test_progs"
           MBD_REPO="https://public.gitlab.polimi.it/DAER/mbdyn.git"
           LDFLAGS="-L/usr/local/lib -Wl,-rpath=/usr/local/lib"
-          git clone -b develop ${MBD_REPO} "${RUNNER_TEMP}/mbdyn"
+          git clone -b modal2-fix-interfaces ${MBD_REPO} "${RUNNER_TEMP}/mbdyn"
           pushd "${RUNNER_TEMP}/mbdyn"
           ./bootstrap.sh
           ./configure CPPFLAGS="${MBD_CPPFLAGS}" LDFLAGS="${LDFLAGS} ${MBD_FLAGS}" CXXFLAGS="${MBD_FLAGS} ${MBD_CXXFLAGS}" CFLAGS="${MBD_FLAGS}" FCFLAGS="${MBD_FLAGS}" F77FLAGS="${MBD_FLAGS}" ${MBD_ARGS_WITH} ${MBD_ARGS_ENABLE}
@@ -139,7 +139,7 @@ jobs:
       - name: Install mboct-mbdyn-pkg
         run: |
           MBOCT_MBDYN_PKG_REPO="https://github.com/octave-user/mboct-mbdyn-pkg.git"
-          MBOCT_MBDYN_PKG_BRANCH="master"
+          MBOCT_MBDYN_PKG_BRANCH="modal-energy"
           git clone -b "${MBOCT_MBDYN_PKG_BRANCH}" "${MBOCT_MBDYN_PKG_REPO}" "${RUNNER_TEMP}/mboct-mbdyn-pkg"
           make -C "${RUNNER_TEMP}/mboct-mbdyn-pkg" CXXFLAGS="${MBD_FLAGS}" -j${MBD_NUM_TASKS} install_local
 
