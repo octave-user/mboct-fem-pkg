@@ -27,10 +27,16 @@
 ## @seealso{fem_post_cms_sol_import}
 ## @end deftypefn
 
-function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
-  if (nargin ~= 2 || nargout > 1)
+function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data, block_size)
+  if (nargin < 2 || nargin > 3 || nargout > 1)
     print_usage();
   endif
+
+  if (nargin < 3)
+    block_size = 100;
+  endif
+
+  block_size = min(numel(sol_dyn.t), block_size);
 
   if (~isfield(sol_dyn, "g"))
     error("missing field sol_dyn.g");
@@ -49,39 +55,45 @@ function sol_dyn = fem_post_cms_energy(sol_dyn, cms_data)
     sol_dyn.bodies(i).Wtau = zeros(1, numel(sol_dyn.t));
     sol_dyn.bodies(i).Wdiss = zeros(1, numel(sol_dyn.t));
 
-    for j=1:columns(sol_dyn.bodies(i).X)
+    for j=1:block_size:columns(sol_dyn.bodies(i).X)
+      idx_t = j:min(columns(sol_dyn.bodies(i).X), j + block_size - 1);
+
+      g = sol_dyn.g(:, idx_t);
+      q = sol_dyn.bodies(i).q(:, idx_t);
+      qdot = sol_dyn.bodies(i).qdot(:, idx_t);
+
       U = fem_post_cms_expand_body(cms_data(i).mesh, ...
                                    cms_data(i).dof_map, ...
                                    cms_data(i).mat_ass, ...
-                                   sol_dyn.bodies(i).q(:, j));
+                                   q);
+
       UP = fem_post_cms_expand_body(cms_data(i).mesh, ...
                                     cms_data(i).dof_map, ...
                                     cms_data(i).mat_ass, ...
-                                    sol_dyn.bodies(i).qdot(:, j));
-      X0 = sol_dyn.bodies(i).X(:, j);
-      XP0 = sol_dyn.bodies(i).XP(:, j);
-      R0 = sol_dyn.bodies(i).R(:, :, j);
-      W0 = sol_dyn.bodies(i).W(:, j);
-      XP = R0.' * XP0 + skew(R0.' * W0) * (f + U(:, 1:3).') + UP(:, 1:3).';
-      W = R0.' * W0 + UP(:, 4:6).';
+                                    qdot);
 
-      g = sol_dyn.g(:, j);
-      q = sol_dyn.bodies(i).q(:, j);
-      qdot = sol_dyn.bodies(i).qdot(:, j);
+      X0 = sol_dyn.bodies(i).X(:, idx_t);
+      XP0 = sol_dyn.bodies(i).XP(:, idx_t);
+      R0 = sol_dyn.bodies(i).R(:, :, idx_t);
+      W0 = sol_dyn.bodies(i).W(:, idx_t);
 
-      sol_tmp_j.vel = zeros(size(cms_data(i).dof_map.ndof));
-      sol_tmp_j.vel(:, 1:3) = XP.';
-      sol_tmp_j.vel(:, 4:6) = W.';
+      sol_tmp_j.vel = zeros(rows(cms_data(i).dof_map.ndof), columns(cms_data(i).dof_map.ndof), numel(idx_t));
+
+      for k=1:numel(idx_t)
+        sol_tmp_j.vel(:, 1:3, k) = (R0(:, :, k).' * XP0(:, k) + skew(R0(:, :, k).' * W0(:, k)) * (f + U(:, 1:3, k).') + UP(:, 1:3, k).').';
+        sol_tmp_j.vel(:, 4:6, k) = (R0(:, :, k).' * W0(:, k) + UP(:, 4:6, k).').';
+        sol_dyn.bodies(i).Wtau(idx_t(k)) = 0.5 * q(:, k).' * Kred * q(:, k);
+        sol_dyn.bodies(i).Wpot(idx_t(k)) = -g(:, k).' * (dm * X0(:, k) + R0(:, :, k) * (S + Inv3 * q(:, k)));
+        sol_dyn.bodies(i).Wdiss(idx_t(k)) = qdot(:, k).' * Dred * qdot(:, k);
+      endfor
+
       load_case_tmp_j = struct();
 
-      sol_dyn.bodies(i).Wkin(j) = fem_ass_matrix(cms_data(i).mesh, ...
-                                                 cms_data(i).dof_map, ...
-                                                 [FEM_SCA_KINETIC_ENERGY_RE], ...
-                                                 load_case_tmp_j, ...
-                                                 sol_tmp_j);
-      sol_dyn.bodies(i).Wtau(j) = 0.5 * q.' * Kred * q;
-      sol_dyn.bodies(i).Wpot(j) = -g.' * (dm * X0 + R0 * (S + Inv3 * q));
-      sol_dyn.bodies(i).Wdiss(j) = qdot.' * Dred * qdot;
+      sol_dyn.bodies(i).Wkin(idx_t) = fem_ass_matrix(cms_data(i).mesh, ...
+                                                     cms_data(i).dof_map, ...
+                                                     [FEM_SCA_KINETIC_ENERGY_RE], ...
+                                                     load_case_tmp_j, ...
+                                                     sol_tmp_j);
     endfor
     sol_dyn.bodies(i).Wpot += sol_dyn.bodies(i).Wtau;
     sol_dyn.bodies(i).Wdiss = cumtrapz(sol_dyn.t, sol_dyn.bodies(i).Wdiss);
