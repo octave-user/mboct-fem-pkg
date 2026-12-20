@@ -1,4 +1,4 @@
-## Copyright (C) 2011(-2023) Reinhard <octave-user@a1.net>
+## Copyright (C) 2011(-2026) Reinhard <octave-user@a1.net>
 ##
 ## This program is free software; you can redistribute it and/or modify
 ## it under the terms of the GNU General Public License as published by
@@ -166,9 +166,6 @@ function fem_cms_export(filename, mesh, dof_map, mat_ass, cms_opt)
   endfor
 
   if (cms_opt.invariants)
-    ## position of the modal node
-    X0 = mesh.nodes(cms_opt.nodes.modal.number, 1:3).';
-
     ## centre of gravity with respect to the global FEM reference frame
     Xgc = mat_ass.S / mat_ass.dm;
 
@@ -227,4 +224,3 @@ function fem_cms_export(filename, mesh, dof_map, mat_ass, cms_opt)
     toc();
   endif
 endfunction
-
