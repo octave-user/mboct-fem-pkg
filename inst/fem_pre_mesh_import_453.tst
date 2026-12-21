@@ -36,8 +36,13 @@
 %!     fputs(fd, "Line(2) = {2,3};\n");
 %!     fputs(fd, "Line(3) = {3,4};\n");
 %!     fputs(fd, "Line(4) = {4,1};\n");
+%!     fputs(fd, "Transfinite Line(1) = Round(a/h) + 1;\n");
+%!     fputs(fd, "Transfinite Line(2) = Round(b/h) + 1;\n");
+%!     fputs(fd, "Transfinite Line(3) = Round(a/h) + 1;\n");
+%!     fputs(fd, "Transfinite Line(4) = Round(b/h) + 1;\n");
 %!     fputs(fd, "Line Loop(5) = {1,2,3,4};\n");
 %!     fputs(fd, "Plane Surface(6) = {5};\n");
+%!     fputs(fd, "Transfinite Surface(6) = {};\n");
 %!     fputs(fd, "tmp[] = Extrude {0, 0, c}{ Surface{6}; Layers{Ceil(c / h)}; Recombine; };\n");
 %!     fputs(fd, "Physical Volume(\"volume\", 1) = {tmp[1]};\n");
 %!     fputs(fd, "Physical Surface(\"clamp-y\", 1) = {tmp[2]};\n");
