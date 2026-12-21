@@ -7,6 +7,7 @@
 %!   close all;
 %! endif
 %! filename = "";
+%! f_interactive = false;
 %! unwind_protect
 %!   filename = tempname();
 %!   if (ispc())
@@ -102,25 +103,34 @@
 %!   fputs(fd, "Circle(10) = {8,1,9};\n");
 %!   fputs(fd, "Line(11) = {9,7};\n");
 %!   fputs(fd, "Circle(12) = {7,1,6};\n");
+%!   fputs(fd, "Transfinite Line(1) = Round((r1 - r0) / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(3) = Round((r1 - r0) / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(5) = Round((r2 - r1) / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(7) = Round((r2 - r1) / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(9) = Round((r3 - r2) / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(11) = Round((r3 - r2) / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(2) = Round(r0 * alpha / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(4) = Round(r0 * alpha / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(6) = Round(r0 * alpha / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(8) = Round(r0 * alpha / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(10) = Round(r0 * alpha / dx) + 1;\n");
+%!   fputs(fd, "Transfinite Line(12) = Round(r0 * alpha / dx) + 1;\n");
 %!   fputs(fd, "Curve Loop(13) = {1,2,3,4};\n");
 %!   fputs(fd, "Curve Loop(14) = {5,6,7,8};\n");
 %!   fputs(fd, "Curve Loop(15) = {9,10,11,12};\n");
 %!   fputs(fd, "Plane Surface(16) = {13};\n");
 %!   fputs(fd, "Plane Surface(17) = {14};\n");
 %!   fputs(fd, "Plane Surface(18) = {15};\n");
+%!   fputs(fd, "Transfinite Surface(16) = {};\n");
+%!   fputs(fd, "Transfinite Surface(17) = {};\n");
+%!   fputs(fd, "Transfinite Surface(18) = {};\n");
 %!   fputs(fd, "tmp1[] = Extrude{{0,1,0},{0,0,0},-alpha/2} {\n");
 %!   fputs(fd, "  Surface{16,17,18}; Layers{Ceil(alpha/2 * r2 / dx)}; Recombine;\n");
 %!   fputs(fd, "};\n");
 %!   fputs(fd, "tmp2[] = Extrude{{0,1,0},{0,0,0},alpha/2} {\n");
 %!   fputs(fd, "  Surface{16,17,18}; Layers{Ceil(alpha/2 * r2 / dx)}; Recombine;\n");
 %!   fputs(fd, "};\n");
-%!   fputs(fd, "Coherence;\n");
-%!   fputs(fd, "Recombine Surface{16,23};\n");
-%!   fputs(fd, "Recombine Surface{38,16};\n");
-%!   fputs(fd, "Recombine Surface{42,43};\n");
-%!   fputs(fd, "Recombine Surface{52,42};\n");
-%!   fputs(fd, "Recombine Surface{47,48};\n");
-%!   fputs(fd, "Recombine Surface{56,47};\n");
+%!   fputs(fd, "Recombine Surface{16,17,18};\n");
 %!   fputs(fd, "ReverseMesh Surface{35,20};\n");
 %!   fputs(fd, "Physical Volume(\"v1\",1) = {tmp1[1],tmp2[1]};\n");
 %!   fputs(fd, "Physical Volume(\"v2\",2) = {tmp1[7],tmp2[7]};\n");
@@ -133,15 +143,23 @@
 %!   fputs(fd, "Physical Surface(\"s6\", 9) = {41, 51};\n");
 %!   fputs(fd, "Physical Surface(\"s7\", 10) = {52};\n");
 %!   fputs(fd, "Physical Surface(\"s8\", 11) = {43};\n");
-%!   fputs(fd, "Mesh.OptimizeThreshold=0.9;\n");
-%!   fputs(fd, "Mesh.HighOrderOptimize=2;\n");
 %!   fputs(fd, "Mesh.SecondOrderIncomplete=1;\n");
+%!   fputs(fd, "Mesh.ElementOrder = 2;\n");
+%!   fputs(fd, "Mesh.Algorithm = 3;\n");
+%!   fputs(fd, "Mesh 3;\n");
+%!   fputs(fd, "Coherence Mesh;\n");
+%!   fputs(fd, "Mesh.Format = 1;\n");
+%!   fprintf(fd, "Save \"%s.msh\";\n", filename);
 %!   unwind_protect_cleanup
 %!     if (fd ~= -1)
 %!       fclose(fd);
 %!     endif
 %!   end_unwind_protect
-%!   pid = spawn("gmsh", {"-format", "msh2", "-3", "-order", "2", [filename, ".geo"]});
+%!   if (f_interactive)
+%!     spawn_wait(spawn("gmsh", { [filename, ".geo"]}));
+%!     return;
+%!   endif
+%!   pid = spawn("gmsh", {"-format", "msh2", "-0", [filename, ".geo"]});
 %!   status = spawn_wait(pid);
 %!   if (status ~= 0)
 %!     warning("gmsh failed with status %d", status);
@@ -258,7 +276,7 @@
 %!   idxPhi1 = find(idxPhi > 0);
 %!   idxPhi = idxPhi(idxPhi1);
 %!   opt_sol.number_of_threads = mbdyn_solver_num_threads_default();
-%!   opt_sol.solver = "pardiso";
+%!   opt_sol.solver = "mumps";
 %!   opt_sol.refine_max_iter = int32(100);
 %!   opt_sol.verbose = int32(0);
 %!   Keff = -omega^2 * mat_ass.Mfs + 1j * omega * complex(mat_ass.Dfs_re, mat_ass.Dfs_im) + mat_ass.Kfs;

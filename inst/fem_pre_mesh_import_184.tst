@@ -80,8 +80,13 @@
 %!   fputs(fd, "Line(2) = {2,3};\n");
 %!   fputs(fd, "Line(3) = {3,4};\n");
 %!   fputs(fd, "Line(4) = {4,1};\n");
+%!   fputs(fd, "Transfinite Curve(1) = 1;\n");
+%!   fputs(fd, "Transfinite Curve(2) = 1;\n");
+%!   fputs(fd, "Transfinite Curve(3) = 1;\n");
+%!   fputs(fd, "Transfinite Curve(4) = 1;\n");
 %!   fputs(fd, "Line Loop(5) = {1,2,3,4};\n");
 %!   fputs(fd, "Plane Surface(6) = {5};\n");
+%!   fputs(fd, "Transfinite Surface(6) = {};\n");
 %!   fputs(fd, "tmp1[] = Extrude {l1,0,0} {\n");
 %!   fputs(fd, "  Surface{6}; Layers{Ceil(l1/dx1)}; Recombine;\n");
 %!   fputs(fd, "};\n");

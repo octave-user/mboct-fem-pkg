@@ -14,7 +14,7 @@
 %! ## NATIONAL LABORATORY
 %! ##########################################################################
 %! R = 4.4688 * 25.4e-3;                  # radius in the middle of the shell
-%! h = 2 * R * pi / 36;                   # mesh size
+%! h = 2 * R * pi / 40;                   # mesh size
 %! t = 0.0625 * 25.4e-3;                  # shell thickness
 %! E = 28e6 * 6895;                       # Young's modulus
 %! nu = 0.28;                             # Poisson ratio
