@@ -126,13 +126,8 @@
 %!     fputs(fd, "Physical Volume(\"v2\", 2) = {3, 5};\n");
 %!     fputs(fd, "Physical Volume(\"v3\", 3) = {2, 4};\n");
 %!     fputs(fd, "Physical Volume(\"v4\", 4) = {6, 7, 8, 9};\n");
-%!     fputs(fd, "Physical Surface(\"s1\", 1) = {53, 54, 55, 52};\n");
-%!     gmsh_version = fem_get_software_version("gmsh");
-%!     if (gmsh_version(1) == 4 && gmsh_version(2) <= 11)
-%!       fputs(fd, "Physical Surface(\"s2\", 2) = {74, 58, 76, 77, 62, 79, 80, 66, 82, 83, 69, 73};\n");
-%!     else
-%!       fputs(fd, "Physical Surface(\"s2\", 2) = {67, 82, 83, 69, 73, 74, 59, 76, 77, 62, 79, 80};\n");
-%!     endif
+%!     fputs(fd, "Physical Surface(\"s1\", 1) = {53, 52, 55, 54};\n");
+%!     fputs(fd, "Physical Surface(\"s2\", 2) = {80, 66, 82, 83, 69, 73, 74, 58, 76, 77, 62, 79};\n");
 %!     fputs(fd, "MeshSize{PointsOf{Volume{1,2,3,4,5,6,7,8,9};}} = dx;\n");
 %!     fputs(fd, "ReorientMesh Volume{1};\n");
 %!   unwind_protect_cleanup
