@@ -17367,14 +17367,23 @@ DEFUN_DLD(fem_ass_dof_map, args, nargout,
                     Cell ov_nodes = m_joints.contents(iter_nodes);
                     Cell ov_C = m_joints.contents(iter_C);
 
-                    octave_idx_type inumdof_elem = -1;
+                    octave_idx_type inumdof_elem = 0, ioffset_elem = 0;
 
                     switch (oElemType.type) {
                     case ElementTypes::ELEM_JOINT:
                          inumdof_elem = 6;
                          break;
-                    case ElementTypes::ELEM_THERM_CONSTR:
                     case ElementTypes::ELEM_ACOUSTIC_CONSTR:
+                         switch (eDomain) {
+                         case DofMap::DO_FLUID_STRUCT:
+                              ioffset_elem = 6;
+                              break;
+                         default:
+                              break;
+                         }
+                         inumdof_elem = 1;
+                         break;
+                    case ElementTypes::ELEM_THERM_CONSTR:
                          inumdof_elem = 1;
                          break;
                     default:
@@ -17403,7 +17412,7 @@ DEFUN_DLD(fem_ass_dof_map, args, nargout,
                               for (octave_idx_type l = 0; l < inumdof_elem; ++l) {
                                    for (octave_idx_type m = 0; m < C.rows(); ++m) {
                                         if (C.xelem(m, k * inumdof_elem + l)) {
-                                             dof_in_use(inode - 1, l) = true;
+                                             dof_in_use(inode - 1, l + ioffset_elem) = true;
                                         }
                                    }
                               }
