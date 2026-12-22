@@ -709,7 +709,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     libnetcdf-c++4-dev parallel clang++-19
 
 ARG GMSH_URL="http://www.gmsh.info/bin/Linux/"
-ARG GMSH_VERSION="4.15.2"
+ARG GMSH_VERSION="stable"
 ENV GMSH_TAR="gmsh-${GMSH_VERSION}-Linux64.tgz"
 
 WORKDIR ${SRC_DIR}/gmsh
