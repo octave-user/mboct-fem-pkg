@@ -48,10 +48,30 @@
 %! rho = 100;
 %! tol = 1e-6;
 %! err = zeros(number_of_modes, numel(alg));
-%! empty_cell = cell(1, numel(alg));
-%! sol_eig = struct("def", empty_cell, "f", empty_cell, "lambda", empty_cell, "D", empty_cell);
+%! sol_eig = cell(1, numel(alg));
 %! for a=1:numel(alg)
-%!   [sol_eig(a), ~, err(:, a)] = fem_sol_modal(mesh, dof_map, mat_ass, number_of_modes, rho, tol, alg{a});
+%!   [sol_eig{a}, ~, err(:, a)] = fem_sol_modal(mesh, dof_map, mat_ass, number_of_modes, rho, tol, alg{a});
+%!   sol_eig{a}.vel = sol_eig{a}.def;
+%!   for i=1:numel(sol_eig{a}.lambda)
+%!     sol_eig{a}.vel(:, :, i) *= imag(sol_eig{a}.lambda(i));
+%!   endfor
+%! endfor
+%! for a=1:numel(alg)
+%!   sol_eig{a}.Wkin = fem_ass_matrix(mesh, ...
+%!                                    dof_map, ...
+%!                                    [FEM_SCA_KINETIC_ENERGY_RE], ...
+%!                                    load_case, ...
+%!                                    sol_eig{a});
+%!   sol_eig{a}.Wkin2 = zeros(1, size(sol_eig{a}.vel, 3));
+%!   for i=1:size(sol_eig{a}.vel, 3)
+%!     Udot = zeros(dof_map.totdof, 1);
+%!     for j=1:columns(dof_map.ndof)
+%!       idx_act_dof = find(dof_map.ndof(:, j) > 0);
+%!       Udot(dof_map.ndof(idx_act_dof, j)) = sol_eig{a}.vel(idx_act_dof, j, i);
+%!     endfor
+%!     sol_eig{a}.Wkin2(i) = 0.5 * Udot.' * mat_ass.M * Udot;
+%!   endfor
+%!   assert_simple(sol_eig{a}.Wkin, sol_eig{a}.Wkin2, eps^0.9 * norm(sol_eig{a}.Wkin2));
 %! endfor
 %! z = linspace(0,geometry.l,100);
 %! I = [ geometry.w * geometry.h, geometry.h * geometry.w^3 / 12, geometry.w * geometry.h^3 / 12 ];
@@ -67,7 +87,7 @@
 %! omega_ref = sort(reshape(omega_ref, 1, numel(omega_ref)));
 %! f_ref = omega_ref / (2 * pi);
 %! for a=1:numel(sol_eig)
-%!   assert_simple(sol_eig(a).f(1:5), f_ref(1:5), 4e-2 * max(f_ref(1:5)));
+%!   assert_simple(sol_eig{a}.f(1:5), f_ref(1:5), 4e-2 * max(f_ref(1:5)));
 %! endfor
 %! if (plot_def)
 %!   figure("visible","off");
@@ -90,17 +110,17 @@
 %!   grid on;
 %!   grid minor on;
 %!   title('deformed mesh');
-%!   for i=1:min(number_of_modes_disp,length(sol_eig(1).f))
+%!   for i=1:min(number_of_modes_disp,length(sol_eig{1}.f))
 %!     figure("visible", "off");
 %!     hold on;
-%!     fem_post_sol_plot(mesh, sol_eig(1), scale_eig / max(norm(sol_eig(1).def(:, :, i), "rows")),i);
+%!     fem_post_sol_plot(mesh, sol_eig{1}, scale_eig / max(norm(sol_eig{1}.def(:, :, i), "rows")),i);
 %!     view(30,30);
 %!     xlabel('x [m]');
 %!     ylabel('y [m]');
 %!     zlabel('z [m]');
 %!     grid on;
 %!     grid minor on;
-%!     title(sprintf("%d. eigenmode: %gHz",i,sol_eig(1).f(i)));
+%!     title(sprintf("%d. eigenmode: %gHz",i,sol_eig{1}.f(i)));
 %!   endfor
 %!   figure_list();
 %! endif

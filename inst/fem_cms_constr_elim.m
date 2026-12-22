@@ -14,14 +14,14 @@
 ## along with this program; If not, see <http://www.gnu.org/licenses/>.
 
 ## -*- texinfo -*-
-## @deftypefn {Function File} [@var{Tred}, @var{Kred}, @var{Mred}, @var{Rred}] = fem_cms_constr_elim(@var{mesh}, @var{dof_map}, @var{mat_ass})
+## @deftypefn {Function File} [@var{Tred}, @var{Mred}, @var{Dred}, @var{Kred}, @var{Rred}] = fem_cms_constr_elim(@var{dof_map}, @var{mat_ass})
 ##
 ## Eliminate algebraic constraint equations from the stiffness matrix and return matrices for a reduced set of equations
 ## @seealso{fem_cms_create}
 ## @end deftypefn
 
-function [Tred, Kred, Mred, Rred] = fem_cms_constr_elim(mesh, dof_map, mat_ass)
-  if (nargin ~= 3 || nargout > 4)
+function [Tred, Mred, Dred, Kred, Rred] = fem_cms_constr_elim(dof_map, mat_ass)
+  if (nargin ~= 2 || nargout > 5)
     print_usage();
   endif
 
@@ -37,31 +37,37 @@ function [Tred, Kred, Mred, Rred] = fem_cms_constr_elim(mesh, dof_map, mat_ass)
   cond = sum(abs(C), 1);
   idx_constr = find(cond);
   idx_unconstr = find(~cond);
-  
+
   Tred1 = fem_cms_constr_mat(C(:, idx_constr));
 
   [ridx1, cidx1, data1] = find(Tred1);
-  
+
   ridx = [idx_constr(ridx1.'), idx_unconstr];
   cidx = [cidx1.', columns(Tred1) + (1:numel(idx_unconstr))];
   data = [data1; ones(numel(idx_unconstr), 1)];
-  
+
   Tred = sparse(ridx, cidx, data, rows(Tred1) + numel(idx_unconstr), columns(Tred1) + numel(idx_unconstr));
-  
-  if (nargout >= 2)
-    Kred = fem_transf_mat(mat_ass.K, dof_map.idx_node(idx_constr), dof_map.idx_node(idx_unconstr), Tred1);
+
+  if (nargout >= 2 && isfield(mat_ass, "M"))
+    Mred = fem_transf_mat(mat_ass.M, dof_map.idx_node(idx_constr), dof_map.idx_node(idx_unconstr), Tred1);
+  else
+    Mred = [];
   endif
 
-  if (nargout >= 3)
-    if (isfield(mat_ass, "M"))
-      Mred = fem_transf_mat(mat_ass.M, dof_map.idx_node(idx_constr), dof_map.idx_node(idx_unconstr), Tred1);
-    else
-      Mred = [];
-    endif
+  if (nargout >= 3 && isfield(mat_ass, "D"))
+    Dred = fem_transf_mat(mat_ass.D, dof_map.idx_node(idx_constr), dof_map.idx_node(idx_unconstr), Tred1);
+  else
+    Dred = [];
   endif
 
   if (nargout >= 4)
+    Kred = fem_transf_mat(mat_ass.K, dof_map.idx_node(idx_constr), dof_map.idx_node(idx_unconstr), Tred1);
+  endif
+
+  if (nargout >= 5 && isfield(mat_ass, "R"))
     Rred = Tred.' * mat_ass.R(dof_map.idx_node, :);
+  else
+    Rred = [];
   endif
 endfunction
 
@@ -72,8 +78,7 @@ function Ared = fem_transf_mat(A, idx1, idx2, T1)
 
   Ared11 = fem_cms_matrix_trans(T1, A11, "Full");
   Ared12 = T1.' * A12;
-  
+
   Ared = [Ared11, Ared12;
           Ared12.', A22];
 endfunction
-

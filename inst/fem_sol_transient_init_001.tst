@@ -19,7 +19,7 @@
 %!   else
 %!     T = 4 * 2 * pi / imag(lambda(1));
 %!   endif
-%!   dt = T / 10000;
+%!   dt = T / 50000;
 %!   t = 0:dt:T;
 %!   U = dU_dt = dU_dt2 = zeros(1, numel(t));
 %!   U(:, 1) = U0;
@@ -29,6 +29,14 @@
 %!   for i=2:columns(U)
 %!     [U(:, i), dU_dt(:, i), dU_dt2(:, i)] = fem_sol_transient_step(U(:, i - 1), dU_dt(:, i - 1), dU_dt2(:, i - 1), R, sol_dat);
 %!   endfor
+%!   Wkin = Wpot = Wdiss = zeros(1, numel(t));
+%!   for i=1:columns(U)
+%!     Wkin(i) = 0.5 * dU_dt(:, i).' * M * dU_dt(:, i);
+%!     Wpot(i) = 0.5 * U(:, i).' * K * U(:, i);
+%!     Wdiss(i) = dU_dt(:, i).' * D * dU_dt(:, i);
+%!   endfor
+%!   Wdiss = cumtrapz(t, Wdiss);
+%!   Wtot = Wkin + Wpot + Wdiss;
 %!   A1 = (dU0_dt - lambda(2) * U0) / (lambda(1) - lambda(2));
 %!   A2 = U0 - A1;
 %!   Uref = real(A1 * exp(lambda(1) * t) + A2 * exp(lambda(2) * t));
@@ -62,11 +70,18 @@
 %!     grid on;
 %!     grid minor on;
 %!     title("acceleration versus time");
+%!     figure("visible", "off");
+%!     hold on;
+%!     plot(t, Wkin, "-;Wkin;r");
+%!     plot(t, Wpot, "-;Wpot;b");
+%!     plot(t, Wdiss, "-;Wdiss;g");
+%!     plot(t, Wtot, "-;Wtot;k");
 %!   endif
 %!   tol = eps^0.3;
 %!   assert_simple(U, Uref, tol * max(abs(Uref)));
 %!   assert_simple(dU_dt, dUref_dt, tol * max(abs(dUref_dt)));
 %!   assert_simple(dU_dt2, dUref_dt2, tol * max(abs(dUref_dt2)));
+%!   assert_simple(max(abs(Wtot - Wtot(1))) / Wtot(1) < tol);
 %! endfor
 %! catch
 %!   gtest_error = lasterror();
