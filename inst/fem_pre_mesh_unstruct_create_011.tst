@@ -245,6 +245,25 @@
 %!     sol_eig.def(:, :, i) = real(sol_eig.def(:, :, i)) * param.maxdef / sre;
 %!   endif
 %! endfor
+%! sol_eig.vel = sol_eig.def;
+%! for i=1:size(sol_eig.def, 3)
+%!   sol_eig.vel(:, :, i) *= imag(sol_eig.lambda(i));
+%! endfor
+%! sol_eig.Wkin = fem_ass_matrix(mesh, ...
+%!                               dof_map, ...
+%!                               [FEM_SCA_KINETIC_ENERGY_RE], ...
+%!                               load_case, ...
+%!                               sol_eig);
+%! sol_eig.Wkin2 = zeros(1, size(sol_eig.vel, 3));
+%! for i=1:size(sol_eig.vel, 3)
+%!   Udot = zeros(dof_map.totdof, 1);
+%!   for j=1:6
+%!     idx_act_dof = dof_map.ndof(:, j) > 0;
+%!     Udot(dof_map.ndof(idx_act_dof, j)) = sol_eig.vel(idx_act_dof, j, i);
+%!   endfor
+%!   sol_eig.Wkin2(i) = 0.5 * Udot.' * mat_ass.M * Udot;
+%! endfor
+%! assert_simple(sol_eig.Wkin2, sol_eig.Wkin, eps^0.9 * norm(sol_eig.Wkin2));
 %! if (param.num_freq_nodal > 0)
 %! omegan = linspace(2 * pi * param.fmin, 2 * pi * param.fmax, param.num_freq_nodal);
 %! U2n = zeros(6, numel(omegan), columns(mat_ass.R));

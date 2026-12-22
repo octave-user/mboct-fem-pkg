@@ -1,0 +1,33 @@
+%!test
+%! mesh.nodes = zeros(1, 6);
+%! mesh.elements.springs.nodes = int32(1);
+%! mesh.elements.springs.K = diag([1000, 1000, 1000, 100, 100, 100]);
+%! mesh.elements.springs.F = [10; 5; 4; 3; 7; 9];
+%! mesh.materials = struct();
+%! mesh.material_data = struct()([]);
+%! load_case_dof.locked_dof = false(size(mesh.nodes));
+%! load_case_dof.dof_in_use = true(1, 6);
+%! load_case(1).loaded_nodes = int32(1);
+%! load_case(1).loads = mesh.elements.springs.F.';
+%! load_case(2).loaded_nodes = int32(1);
+%! load_case(2).loads = zeros(1, 6);
+%! dof_map = fem_ass_dof_map(mesh, load_case_dof);
+%! [mat_ass.K, ...
+%!  mat_ass.R] = fem_ass_matrix(mesh, ...
+%!                              dof_map, ...
+%!                              [FEM_MAT_STIFFNESS, ...
+%!                               FEM_VEC_LOAD_CONSISTENT], ...
+%!                              load_case);
+%! [sol_stat, U] = fem_sol_static(mesh, dof_map, mat_ass);
+%! [Wtau, Wpot] = fem_ass_matrix(mesh, ...
+%!                               dof_map, ...
+%!                               [FEM_SCA_STRAIN_ENERGY_RE, ...
+%!                                FEM_SCA_POTENTIAL_ENERGY_RE], ...
+%!                               load_case, ...
+%!                               sol_stat);
+%! Uref = -mesh.elements.springs.K \ mesh.elements.springs.F;
+%! Wref = 0.5 * Uref.' * mesh.elements.springs.K * Uref + Uref.' * mesh.elements.springs.F;
+%! assert_simple(Wtau(1), 0);
+%! assert_simple(Wpot(1), 0);
+%! assert_simple(Wtau(2), Wref, eps * Wref);
+%! assert_simple(Wpot(2), Wref, eps * Wref);

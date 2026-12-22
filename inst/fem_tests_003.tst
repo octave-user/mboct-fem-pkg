@@ -69,7 +69,7 @@
 %!                                      FEM_SCA_TOT_MASS], ...
 %!                                     load_case);
 %! assert_simple(rank(mat_ass.K), columns(mat_ass.K));
-%! [Tred, Kred, Mred, Rred] = fem_cms_constr_elim(mesh, dof_map, mat_ass);
+%! [Tred, Mred, ~, Kred, Rred] = fem_cms_constr_elim(dof_map, mat_ass);
 %! assert_simple(isdefinite(Kred), true);
 %! assert_simple(isdefinite(Mred), true);
 %! lambda = eig(mat_ass.K, mat_ass.M);

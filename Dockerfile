@@ -666,7 +666,7 @@
 ## NATIONS CONVENTION ON CONTRACTS FOR THE INTERNATIONAL SALE OF GOODS (1980) IS
 ## SPECIFICALLY EXCLUDED AND WILL NOT APPLY TO THE SOFTWARE.
 
-FROM ubuntu:latest
+FROM ubuntu:24.04
 
 LABEL org.opencontainers.image.title="mboct-fem-pkg"
 LABEL org.opencontainers.image.vendor="Reinhard"
@@ -709,7 +709,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     libnetcdf-c++4-dev parallel clang++-19
 
 ARG GMSH_URL="http://www.gmsh.info/bin/Linux/"
-ARG GMSH_VERSION="stable"
+ARG GMSH_VERSION="4.15.2"
 ENV GMSH_TAR="gmsh-${GMSH_VERSION}-Linux64.tgz"
 
 WORKDIR ${SRC_DIR}/gmsh

@@ -60,7 +60,7 @@
 %!                                     [FEM_MAT_STIFFNESS, ...
 %!                                      FEM_VEC_LOAD_CONSISTENT], ...
 %!                                     load_case);
-%! [Tred, Kred, ~, Rred] = fem_cms_constr_elim(mesh, dof_map, mat_ass);
+%! [Tred, ~, ~, Kred, Rred] = fem_cms_constr_elim(dof_map, mat_ass);
 %! [sol, U] = fem_sol_static(mesh, dof_map, mat_ass);
 %! Ured = zeros(columns(mat_ass.K), columns(mat_ass.R));
 %! Ured(dof_map.idx_node, :) = Tred * (Kred \ Rred);
