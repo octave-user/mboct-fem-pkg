@@ -128,13 +128,8 @@
 %!     fputs(fd, "Physical Volume(\"v2\", 2) = {3, 5};\n");
 %!     fputs(fd, "Physical Volume(\"v3\", 3) = {2, 4};\n");
 %!     fputs(fd, "Physical Volume(\"v4\", 4) = {6, 7, 8, 9};\n");
-%!     fputs(fd, "Physical Surface(\"s1\", 1) = {53, 54, 55, 52};\n");
-%!     gmsh_version = fem_get_software_version("gmsh");
-%!     if (gmsh_version(1) == 4 && gmsh_version(2) <= 11)
-%!       fputs(fd, "Physical Surface(\"s2\", 2) = {74, 58, 76, 77, 62, 79, 80, 66, 82, 83, 69, 73};\n");
-%!     else
-%!       fputs(fd, "Physical Surface(\"s2\", 2) = {67, 82, 83, 69, 73, 74, 59, 76, 77, 62, 79, 80};\n");
-%!     endif
+%!     fputs(fd, "Physical Surface(\"s1\", 1) = {53, 52, 55, 54};\n");
+%!     fputs(fd, "Physical Surface(\"s2\", 2) = {80, 66, 82, 83, 69, 73, 74, 58, 76, 77, 62, 79};\n");
 %!     fputs(fd, "MeshSize{PointsOf{Volume{1,2,3,4,5,6,7,8,9};}} = dx;\n");
 %!     fputs(fd, "ReorientMesh Volume{1};\n");
 %!     fputs(fd, "Mesh.SecondOrderIncomplete=1;\n");
@@ -162,9 +157,26 @@
 %!   grp_idx_v2 = find([mesh.groups.iso20r.id] == 2);
 %!   grp_idx_v3 = find([mesh.groups.iso20r.id] == 3);
 %!   grp_idx_v4 = find([mesh.groups.iso20r.id] == 4);
+%!   if (isfield(mesh.groups, "penta15"))
+%!     grp_idx_v1p = find([mesh.groups.penta15.id] == 1);
+%!     grp_idx_v2p = find([mesh.groups.penta15.id] == 2);
+%!     grp_idx_v3p = find([mesh.groups.penta15.id] == 3);
+%!     grp_idx_v4p = find([mesh.groups.penta15.id] == 4);
+%!   endif
 %!   elem_idx_v2 = mesh.groups.iso20r(grp_idx_v2).elements;
 %!   elem_idx_v3 = mesh.groups.iso20r(grp_idx_v3).elements;
 %!   elem_idx_v4 = mesh.groups.iso20r(grp_idx_v4).elements;
+%!   if (isfield(mesh.groups, "penta15"))
+%!     if (~isempty(grp_idx_v2p))
+%!       elem_idx_v2p = mesh.groups.penta15(grp_idx_v2p).elements;
+%!     endif
+%!     if (~isempty(grp_idx_v3p))
+%!       elem_idx_v3p = mesh.groups.penta15(grp_idx_v3p).elements;
+%!     endif
+%!     if (~isempty(grp_idx_v4p))
+%!       elem_idx_v4p = mesh.groups.penta15(grp_idx_v4p).elements;
+%!     endif
+%!   endif
 %!   grp_idx_s1 = find([mesh.groups.quad8r.id] == 1);
 %!   grp_idx_s2 = find([mesh.groups.quad8r.id] == 2);
 %!   elem_idx_s1 = mesh.groups.quad8r(grp_idx_s1).elements;
@@ -172,6 +184,9 @@
 %!   mesh.material_data.c = c;
 %!   mesh.material_data.rho = rho;
 %!   mesh.materials.iso20r = ones(rows(mesh.elements.iso20r), 1, "int32");
+%!   if (isfield(mesh.elements, "penta15"))
+%!     mesh.materials.penta15 = ones(rows(mesh.elements.penta15), 1, "int32");
+%!   endif
 %!   mesh.elements.particle_velocity.quad8r.nodes = mesh.elements.quad8r(elem_idx_s1, :);
 %!   mesh.materials.particle_velocity.quad8r = ones(rows(mesh.elements.particle_velocity.quad8r.nodes), 1, "int32");
 %!   mesh.elements.perfectly_matched_layers.iso20r.f = zeros(3, columns(mesh.elements.iso20r), rows(mesh.elements.iso20r));
@@ -182,12 +197,34 @@
 %!   for i=1:3
 %!     mesh.elements.perfectly_matched_layers.iso20r.f(i, :, :) = 1;
 %!   endfor
+%!   if (isfield(mesh.elements, "penta15"))
+%!     mesh.elements.perfectly_matched_layers.penta15.f = zeros(3, columns(mesh.elements.penta15), rows(mesh.elements.penta15));
+%!     mesh.elements.perfectly_matched_layers.penta15.e1 = zeros(3, columns(mesh.elements.penta15), rows(mesh.elements.penta15));
+%!     mesh.elements.perfectly_matched_layers.penta15.e2 = zeros(3, columns(mesh.elements.penta15), rows(mesh.elements.penta15));
+%!     mesh.elements.perfectly_matched_layers.penta15.e1(1, :, :) = 1;
+%!     mesh.elements.perfectly_matched_layers.penta15.e2(2, :, :) = 1;
+%!     for i=1:3
+%!       mesh.elements.perfectly_matched_layers.penta15.f(i, :, :) = 1;
+%!     endfor
+%!   endif
 %!   x = mesh.nodes(:, 1);
 %!   y = mesh.nodes(:, 2);
 %!   dx2 = abs(x(mesh.elements.iso20r(elem_idx_v2, :).')) - 0.5 * l;
 %!   dy3 = abs(y(mesh.elements.iso20r(elem_idx_v3, :).')) - 0.5 * w;
 %!   dx4 = abs(x(mesh.elements.iso20r(elem_idx_v4, :).')) - 0.5 * l;
 %!   dy4 = abs(y(mesh.elements.iso20r(elem_idx_v4, :).')) - 0.5 * w;
+%!   if (isfield(mesh.elements, "penta15"))
+%!     if (~isempty(grp_idx_v2p))
+%!       dx2p = abs(x(mesh.elements.penta15(elem_idx_v2p, :).')) - 0.5 * l;
+%!     endif
+%!     if (~isempty(grp_idx_v3p))
+%!       dy3p = abs(y(mesh.elements.penta15(elem_idx_v3p, :).')) - 0.5 * w;
+%!     endif
+%!     if (~isempty(grp_idx_v4p))
+%!       dx4p = abs(x(mesh.elements.penta15(elem_idx_v4p, :).')) - 0.5 * l;
+%!       dy4p = abs(y(mesh.elements.penta15(elem_idx_v4p, :).')) - 0.5 * w;
+%!     endif
+%!   endif
 %!   #####################################################################
 %!   ## A parameter-free perfectly matched layer formulation
 %!   ## for the finite-element-based solution of the Helmholtz
@@ -206,6 +243,22 @@
 %!   mesh.elements.perfectly_matched_layers.iso20r.f(2, :, elem_idx_v3) = 1 ./ (1 - 1j * sigmay3 / k);
 %!   mesh.elements.perfectly_matched_layers.iso20r.f(1, :, elem_idx_v4) = 1 ./ (1 - 1j * sigmax4 / k);
 %!   mesh.elements.perfectly_matched_layers.iso20r.f(2, :, elem_idx_v4) = 1 ./ (1 - 1j * sigmay4 / k);
+%!   if (isfield(mesh.elements, "penta15"))
+%!     if (~isempty(grp_idx_v2p))
+%!       sigmax2p = alphaPML ./ (deltaPML - dx2p);
+%!       mesh.elements.perfectly_matched_layers.penta15.f(1, :, elem_idx_v2p) = 1 ./ (1 - 1j * sigmax2p / k);
+%!     endif
+%!     if (~isempty(grp_idx_v3p))
+%!       sigmay3p = alphaPML ./ (deltaPML - dy3p);
+%!       mesh.elements.perfectly_matched_layers.penta15.f(2, :, elem_idx_v3p) = 1 ./ (1 - 1j * sigmay3p / k);
+%!     endif
+%!     if (~isempty(grp_idx_v4p))
+%!       sigmax4p = alphaPML ./ (deltaPML - dx4p);
+%!       sigmay4p = alphaPML ./ (deltaPML - dy4p);
+%!       mesh.elements.perfectly_matched_layers.penta15.f(1, :, elem_idx_v4p) = 1 ./ (1 - 1j * sigmax4p / k);
+%!       mesh.elements.perfectly_matched_layers.penta15.f(2, :, elem_idx_v4p) = 1 ./ (1 - 1j * sigmay4p / k);
+%!     endif
+%!   endif
 %!   load_case = struct("particle_velocity", cell(1, 2));
 %!   load_case(1).particle_velocity.quad8r.vn = repmat(real(-vn), size(mesh.elements.particle_velocity.quad8r.nodes));
 %!   load_case(2).particle_velocity.quad8r.vn = repmat(imag(-vn), size(mesh.elements.particle_velocity.quad8r.nodes));

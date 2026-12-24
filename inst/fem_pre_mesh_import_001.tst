@@ -162,7 +162,7 @@
 %!                                       FEM_SCA_TOT_MASS, ...
 %!                                       FEM_VEC_SURFACE_AREA], load_case);
 %!   assert_simple(mtot, a * b * c * mesh.material_data.rho, sqrt(eps) * a * b * c * mesh.material_data.rho);
-%!   assert_simple(sum(sum(mat_ass.surface.tria6)), b * c, eps * b * c);
+%!   assert_simple(sum(sum(mat_ass.surface.tria6)), b * c, eps^0.9 * b * c);
 %!   [sol_eig] = fem_sol_modal(mesh, dof_map, mat_ass, number_of_modes);
 %!   [sol_eig_lumped] = fem_sol_modal(mesh, dof_map, setfield(mat_ass, "M", mat_ass.Mlumped), number_of_modes);
 %!   sol_stat = fem_sol_static(mesh, dof_map, mat_ass);

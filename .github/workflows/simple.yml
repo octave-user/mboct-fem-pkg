@@ -45,7 +45,7 @@ jobs:
         run: |
            sudo apt-get install libglu1-mesa
            GMSH_URL="http://www.gmsh.info/bin/Linux/"
-           GMSH_VERSION="4.15.2"
+           GMSH_VERSION="stable"
            GMSH_TAR="gmsh-${GMSH_VERSION}-Linux64.tgz"
            wget "${GMSH_URL}${GMSH_TAR}"
            tar -zxvf "${GMSH_TAR}"

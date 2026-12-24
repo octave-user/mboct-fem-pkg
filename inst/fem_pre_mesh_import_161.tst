@@ -27,7 +27,7 @@
 %!     omega = k * c;
 %!     f = omega / (2 * pi);
 %!     lambda = c / f;
-%!     dx = lambda / 30;
+%!     dx = lambda / 35;
 %!     Phi = 30 * pi / 180;
 %!     l = w * tan(Phi);
 %!     h = dx;
