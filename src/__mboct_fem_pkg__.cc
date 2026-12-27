@@ -3758,6 +3758,10 @@ public:
                break;
 
           case MAT_STIFFNESS_TAU0:
+               if (!g.columns()) {
+                    return;
+               }
+
                pfn = &ElemRigidBody::StiffnessMatrixTau0;
                break;
 
