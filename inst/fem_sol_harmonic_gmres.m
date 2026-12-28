@@ -1,4 +1,4 @@
-## Copyright (C) 2019(-2024) Reinhard <octave-user@a1.net>
+## Copyright (C) 2019(-2026) Reinhard <octave-user@a1.net>
 ##
 ## This program is free software; you can redistribute it and/or modify
 ## it under the terms of the GNU General Public License as published by
@@ -31,7 +31,50 @@ function U = fem_sol_harmonic_gmres(omega, varargin)
   U = func(omega, varargin{:});
 endfunction
 
+function opt_sol = fem_sol_harmonic_gmres_default_options(opt_sol)
+  if (~isfield(opt_sol, "scale"))
+    opt_sol.scale = struct();
+  endif
+
+  if (~isfield(opt_sol.scale, "maxiter"))
+    opt_sol.scale.maxiter = int32(100);
+  endif
+
+  if (~isfield(opt_sol.scale, "tol"))
+    opt_sol.scale.tol = sqrt(eps);
+  endif
+
+  if (~isfield(opt_sol, "factor"))
+    opt_sol.factor = struct();
+  endif
+
+  if (~isfield(opt_sol.factor, "solver"))
+    opt_sol.factor.solver = "pardiso";
+  endif
+
+  if (~isfield(opt_sol, "gmres"))
+    opt_sol.gmres = struct();
+  endif
+
+  if (~isfield(opt_sol.gmres, "restart"))
+    opt_sol.gmres.restart = 30;
+  endif
+
+  if (~isfield(opt_sol.gmres, "tol"))
+    opt_sol.gmres.tol = eps^0.9;
+  endif
+
+  if (~isfield(opt_sol.gmres, "maxiter"))
+    opt_sol.gmres.maxiter = 3;
+  endif
+
+  if (~isfield(opt_sol.gmres, "alpha"))
+    opt_sol.gmres.alpha = 0.5;
+  endif
+endfunction
+
 function U = fem_sol_harmonic_gmres_matrix(omega, M, D, K, R, idx_output, opt_sol)
+  opt_sol = fem_sol_harmonic_gmres_default_options(opt_sol);
   cb = @(stage, opt_dummy, idx, omega, Ui, status) fem_sol_harmonic_gmres_matrix_callback(stage, opt_sol, idx, omega, Ui, status, M, D, K, R, idx_output);
   U = fem_sol_harmonic_gmres_callback(omega, cb);
 endfunction
@@ -57,6 +100,8 @@ function U = fem_sol_harmonic_gmres_callback(omega, callback)
   status.cpu.solve = 0;
 
   [U, opt_sol] = callback("init", opt_sol, [], omega, [], status);
+
+  opt_sol = fem_sol_harmonic_gmres_default_options(opt_sol);
 
   for i=1:numel(omega)
     [M, D, K, R] = callback("pre", opt_sol, i, omega(i), [], status);
