@@ -67,8 +67,12 @@ function [mesh, dof_map] = fem_post_mesh_merge(mesh_data, options)
     if (nargout >= 2)
       dof_map.totdof += mesh_data(i).dof_map.totdof;
     endif
+
     num_nodes += rows(mesh_data(i).mesh.nodes);
-    num_mat += numel(mesh_data(i).mesh.material_data);
+
+    if (isfield(mesh_data(i).mesh, "material_data"))
+      num_mat += numel(mesh_data(i).mesh.material_data);
+    endif
   endfor
 
   mesh.nodes = zeros(num_nodes, 6);
@@ -103,7 +107,14 @@ function [mesh, dof_map] = fem_post_mesh_merge(mesh_data, options)
       dof_map.submesh.offset.dof(i + 1) = dof_map.submesh.offset.dof(i) + mesh_data(i).dof_map.totdof;
     endif
     dof_map.submesh.offset.nodes(i + 1) = dof_map.submesh.offset.nodes(i) + rows(mesh_data(i).mesh.nodes);
-    dof_map.submesh.offset.materials(i + 1) = dof_map.submesh.offset.materials(i) + numel(mesh_data(i).mesh.material_data);
+
+    if (isfield(mesh_data(i).mesh, "material_data"))
+      num_mat_data = numel(mesh_data(i).mesh.material_data);
+    else
+      num_mat_data = 0;
+    endif
+
+    dof_map.submesh.offset.materials(i + 1) = dof_map.submesh.offset.materials(i) + num_mat_data;
   endfor
 
   for i=1:numel(mesh_data)
@@ -118,15 +129,17 @@ function [mesh, dof_map] = fem_post_mesh_merge(mesh_data, options)
   mat_prop = fieldnames(mesh.material_data);
 
   for i=1:numel(mesh_data)
-    for j=1:numel(mesh_data(i).mesh.material_data)
-      for k=1:numel(mat_prop)
-        if (isfield(mesh_data(i).mesh.material_data(j), mat_prop{k}))
-          mesh.material_data(dof_map.submesh.offset.materials(i) + j) = setfield(mesh.material_data(dof_map.submesh.offset.materials(i) + j), ...
-                                                                                 mat_prop{k}, ...
-                                                                                 getfield(mesh_data(i).mesh.material_data(j), mat_prop{k}));
-        endif
+    if (isfield(mesh_data(i).mesh, "material_data"))
+      for j=1:numel(mesh_data(i).mesh.material_data)
+        for k=1:numel(mat_prop)
+          if (isfield(mesh_data(i).mesh.material_data(j), mat_prop{k}))
+            mesh.material_data(dof_map.submesh.offset.materials(i) + j) = setfield(mesh.material_data(dof_map.submesh.offset.materials(i) + j), ...
+                                                                                   mat_prop{k}, ...
+                                                                                   getfield(mesh_data(i).mesh.material_data(j), mat_prop{k}));
+          endif
+        endfor
       endfor
-    endfor
+    endif
   endfor
 
   dof_map.submesh.offset.elements = struct();
@@ -170,7 +183,7 @@ function [mesh, dof_map] = fem_post_mesh_merge(mesh_data, options)
           elem_nodes = getfield(mesh_data(j).mesh.elements, elem_types(i).name);
           elem_nodes_m(curr_elem_m + (1:rows(elem_nodes)), :) = elem_nodes + dof_map.submesh.offset.nodes(j);
 
-          if (elem_types(i).have_mat)
+          if (elem_types(i).have_mat && isfield(mesh_data(j).mesh, "materials"))
             elem_mat = getfield(mesh_data(j).mesh.materials, elem_types(i).name);
             elem_mat_m(curr_elem_m + (1:rows(elem_mat)), :) = elem_mat + dof_map.submesh.offset.materials(j);
           endif
