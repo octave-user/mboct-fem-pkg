@@ -32,7 +32,7 @@
 %! mesh.elements.joints.C = [  eye(3, 6),  -eye(3, 6), zeros(3, 6), zeros(3, 6);
 %!                           zeros(3, 6),   eye(3, 6),  -eye(3, 6), zeros(3, 6);
 %!                           zeros(3, 6), zeros(3, 6),   eye(3, 6),  -eye(3, 6)];
-%! ## Build the degree of freedom table   
+%! ## Build the degree of freedom table
 %! [dof_map] = fem_ass_dof_map(mesh, load_case);
 %! ## Assemble global matrices
 %! [mat_ass.K, ...
@@ -46,7 +46,7 @@
 %!                                       FEM_VEC_LOAD_CONSISTENT], ...
 %!                                      load_case);
 %! ## Eliminate redundant equations
-%! [Tred, Kred, Mred, Rred] = fem_cms_constr_elim(mesh, dof_map, mat_ass);
+%! [Tred, Mred, ~, Kred,  Rred] = fem_cms_constr_elim(dof_map, mat_ass);
 %! ## Solve the reduced set of equations
 %! Ured = Tred * fem_sol_linsolve(Kred, Rred);
 %! sol_red.def = zeros(size(mesh.nodes));

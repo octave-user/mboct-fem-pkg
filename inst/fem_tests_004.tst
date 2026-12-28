@@ -78,7 +78,7 @@
 %!                                               data(j).load_case);
 %!   assert_simple(data(j).mat_ass.dm, data(j).mesh.material_data.rho * a * b * c, sqrt(eps) * data(j).mesh.material_data.rho * a * b * c);
 %!   assert_simple(rank(data(j).mat_ass.K), columns(data(j).mat_ass.K));
-%!   [data(j).Tred, data(j).Kred, data(j).Mred, data(j).Rred] = fem_cms_constr_elim(data(j).mesh, data(j).dof_map, data(j).mat_ass);
+%!   [data(j).Tred, data(j).Mred, ~, data(j).Kred, data(j).Rred] = fem_cms_constr_elim(data(j).dof_map, data(j).mat_ass);
 %!   assert_simple(isdefinite(data(j).Kred), true);
 %!   assert_simple(isdefinite(data(j).Mred), true);
 %!   [data(j).Phi, data(j).lambda] = eig(data(j).mat_ass.K, data(j).mat_ass.M);

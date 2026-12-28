@@ -52,4 +52,8 @@ function dof_in_use = fem_cms_dof_active(mesh)
       dof_in_use(mesh.elements.rbe3(i).nodes(2:end), 1:3) = true;
     endfor
   endif
+
+  if (isfield(mesh.elements, "bodies"))
+    dof_in_use([mesh.elements.bodies.nodes], 1:6) = true;
+  endif
 endfunction

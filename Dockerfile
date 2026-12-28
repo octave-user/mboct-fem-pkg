@@ -666,7 +666,7 @@
 ## NATIONS CONVENTION ON CONTRACTS FOR THE INTERNATIONAL SALE OF GOODS (1980) IS
 ## SPECIFICALLY EXCLUDED AND WILL NOT APPLY TO THE SOFTWARE.
 
-FROM ubuntu:latest
+FROM ubuntu:24.04
 
 LABEL org.opencontainers.image.title="mboct-fem-pkg"
 LABEL org.opencontainers.image.vendor="Reinhard"

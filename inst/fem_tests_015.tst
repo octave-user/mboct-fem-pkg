@@ -88,7 +88,7 @@
 %!   Ured = zeros(data(ialg).dof_map_cms.totdof, columns(Rred));
 %!   Ured(data(ialg).dof_map_cms.idx_node, :) = ured;
 %!   def_red_stat = fem_post_def_nodal(data(ialg).mesh, data(ialg).dof_map_cms, Ured);
-%!   [data(ialg).mat_ass.Tc, data(ialg).mat_ass.Kc, data(ialg).mat_ass.Mc] = fem_cms_constr_elim(data(ialg).mesh, data(ialg).dof_map, data(ialg).mat_ass);
+%!   [data(ialg).mat_ass.Tc, data(ialg).mat_ass.Mc, ~, data(ialg).mat_ass.Kc] = fem_cms_constr_elim(data(ialg).dof_map, data(ialg).mat_ass);
 %!   [phi, lambda] = fem_sol_eigs(data(ialg).mat_ass.Kc, data(ialg).mat_ass.Mc, data(ialg).cms_opt.modes.number);
 %!   Phi = zeros(data(ialg).dof_map.totdof, columns(phi));
 %!   Phi(data(ialg).dof_map.idx_node, :) = data(ialg).mat_ass.Tc * phi;

@@ -63,15 +63,21 @@
 %!   fputs(fd, "Line(2) = {2,3};\n");
 %!   fputs(fd, "Line(3) = {3,4};\n");
 %!   fputs(fd, "Line(4) = {4,1};\n");
+%!   fputs(fd, "Transfinite Curve(1) = 1;\n");
+%!   fputs(fd, "Transfinite Curve(2) = 1;\n");
+%!   fputs(fd, "Transfinite Curve(3) = 1;\n");
+%!   fputs(fd, "Transfinite Curve(4) = 1;\n");
 %!   fputs(fd, "Line Loop(5) = {1,2,3,4};\n");
 %!   fputs(fd, "Plane Surface(6) = {5};\n");
+%!   fputs(fd, "Transfinite Surface{6} = {};\n");
 %!   fputs(fd, "tmp1[] = Extrude {l1,0,0} {\n");
 %!   fputs(fd, "  Surface{6}; Layers{Ceil(l1/dx1)}; Recombine;\n");
 %!   fputs(fd, "};\n");
+%!   fputs(fd, "Recombine Surface{6, tmp1[0]};\n");
 %!   fputs(fd, "tmp2[] = Extrude {l2 - l1,0,0} {\n");
 %!   fputs(fd, "  Surface{tmp1[0]}; Layers{Ceil((l2 - l1)/dx2)}; Recombine;\n");
 %!   fputs(fd, "};\n");
-%!   fputs(fd, "Recombine Surface{6, tmp1[0]};\n");
+%!   fputs(fd, "Recombine Surface{tmp1[0], tmp2[0]};\n");
 %!   fputs(fd, "Physical Volume(\"volume1\",3) = {tmp1[1]};\n");
 %!   fputs(fd, "Physical Volume(\"volume2\",4) = {tmp2[1]};\n");
 %!   fputs(fd, "Physical Surface(\"input\",1) = {6};\n");
@@ -91,7 +97,7 @@
 %!     warning("gmsh failed with status %d", status);
 %!   endif
 %!   [~] = unlink([filename, ".geo"]);
-%!   opt_mesh.elem_type = {"iso20", "quad8"};
+%!   opt_mesh.elem_type = {"iso20", "quad8", "penta15", "tria6h"};
 %!   mesh = fem_pre_mesh_reorder(fem_pre_mesh_import([filename, ".msh"], "gmsh", opt_mesh));
 %!   [~] = unlink([filename, ".msh"]);
 %!   grp_idx_input = find([mesh.groups.quad8.id] == 1);

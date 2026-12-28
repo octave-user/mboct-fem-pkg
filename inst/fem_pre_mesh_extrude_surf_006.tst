@@ -14,7 +14,7 @@
 %! ## NATIONAL LABORATORY
 %! ##########################################################################
 %! R = 4.4688 * 25.4e-3;                  # radius in the middle of the shell
-%! h = 2 * R * pi / 36;                   # mesh size
+%! h = 2 * R * pi / 40;                   # mesh size
 %! t = 0.0625 * 25.4e-3;                  # shell thickness
 %! E = 28e6 * 6895;                       # Young's modulus
 %! nu = 0.28;                             # Poisson ratio
@@ -22,6 +22,7 @@
 %! tol_coherence = 1e-4;                  # relative tolerance
 %! num_modes = 39;                        # number of modes to compute
 %! fref = [5078, 6005, 6378, 6729];       # reference solution
+%! f_interactive = false;
 %! unwind_protect
 %!   filename = tempname();
 %!   if (ispc())
@@ -47,18 +48,24 @@
 %!     fputs(fd, "tmp1[] = Extrude {{0, 0, 1}, {0, 0, 0}, Pi}{\n");
 %!     fputs(fd, "  Curve{1,2}; Layers{Round(Pi * R / h)}; Recombine;\n");
 %!     fputs(fd, "};\n");
-%!     fputs(fd, "tmp2[] = Extrude {{0, 0, 1}, {0, 0, 0}, Pi}{\n");
-%!     fputs(fd, "  Curve{tmp1[0],tmp1[4]}; Layers{Round(Pi * R / h)}; Recombine;\n");
+%!     fputs(fd, "tmp2[] = Extrude {{0, 0, 1}, {0, 0, 0}, -Pi}{\n");
+%!     fputs(fd, "  Curve{1,2}; Layers{Round(Pi * R / h)}; Recombine;\n");
 %!     fputs(fd, "};\n");
 %!     fputs(fd, "Physical Surface(\"surface\", 1) = {2, 4, 1, 3};\n");
 %!     fputs(fd, "Mesh.ElementOrder = 2;\n");
 %!     fputs(fd, "Mesh.SecondOrderIncomplete = 1;\n");
+%!     fputs(fd, "Mesh.RecombineAll = 1;\n");
+%!     fputs(fd, "Mesh.RecombinationAlgorithm = 3;\n");
+%!     fputs(fd, "Mesh.Algorithm=9;\n");
+%!     fputs(fd, "ReverseMesh Surface{3, 4};\n");
 %!   unwind_protect_cleanup
 %!     if (fd ~= -1)
 %!       fclose(fd);
 %!     endif
 %!   end_unwind_protect
-%!   ##spawn_wait(spawn("gmsh", {[filename, ".geo"]}));return;
+%!   if (f_interactive)
+%!     spawn_wait(spawn("gmsh", {[filename, ".geo"]}));return;
+%!   endif
 %!   pid = spawn("gmsh", {"-format", "msh2", "-2", "-order", "2", [filename, ".geo"]});
 %!   status = spawn_wait(pid);
 %!   if (status ~= 0)

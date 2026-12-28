@@ -136,8 +136,9 @@
 %!   xp = reshape(Xp(:, 1), rows(load_case.pressure.quad8.elements), columns(load_case.pressure.quad8.elements));
 %!   yp = reshape(Xp(:, 2), rows(load_case.pressure.quad8.elements), columns(load_case.pressure.quad8.elements));
 %!   zp = reshape(Xp(:, 3), rows(load_case.pressure.quad8.elements), columns(load_case.pressure.quad8.elements));
-%!   load_case.pressure.quad8.p = p / 2 * (yp / b + zp / c); #repmat(p, rows(load_case.pressure.quad8.elements), columns(load_case.pressure.quad8.elements));
+%!   load_case.pressure.quad8.p = p / 2 * (yp / b + zp / c);
 %!   mesh.materials.iso20 = ones(rows(mesh.elements.iso20), 1, "int32");
+%!   mesh.materials.penta15 = ones(rows(mesh.elements.penta15), 1, "int32");
 %!   E = 210000e6;
 %!   nu = 0.3;
 %!   mesh.material_data.rho = 7850;

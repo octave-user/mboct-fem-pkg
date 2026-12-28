@@ -1,4 +1,4 @@
-## Copyright (C) 2021(-2021) Reinhard <octave-user@a1.net>
+## Copyright (C) 2021(-2026) Reinhard <octave-user@a1.net>
 ##
 ## This program is free software; you can redistribute it and/or modify
 ## it under the terms of the GNU General Public License as published by
@@ -14,7 +14,7 @@
 ## along with this program; If not, see <http://www.gnu.org/licenses/>.
 
 ## -*- texinfo -*-
-## @deftypefn {Function File} [@var{U_1}, @var{dU_dt_1}, @var{dU_dt2_1}, @var{res}] = fem_sol_transient_init(@var{U_0}, @var{dU_dt_0}, @var{dU_dt2_0}, @var{R_1}, @var{data})
+## @deftypefn {Function File} [@var{U_1}, @var{dU_dt_1}, @var{dU_dt2_1}, @var{res}] = fem_sol_transient_step(@var{U_0}, @var{dU_dt_0}, @var{dU_dt2_0}, @var{R_1}, @var{data})
 ## Perform a time step
 ##
 ## @var{U_0} @dots{} Displacement at time step @var{t}
