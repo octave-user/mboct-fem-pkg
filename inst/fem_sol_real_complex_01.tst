@@ -32,15 +32,21 @@
 %!             X2 = A \ real(B) + 1j * (A \ imag(B));
 %!             X3 = Afact \ real(B) + 1j * (Afact \ imag(B));
 %!             X4 = Afact \ B;
+%!             X5 = B.' / Afact;
+%!             X6 = real(B.') / Afact + 1j * (imag(B.') / Afact);
 %!             f1 = max(norm(A * X1 - B, "cols")) / max(1,max(norm(A * X1 + B, "cols")));
 %!             f2 = max(norm(A * X2 - B, "cols")) / max(1,max(norm(A * X2 + B, "cols")));
 %!             f3 = max(norm(A * X3 - B, "cols")) / max(1,max(norm(A * X3 + B, "cols")));
 %!             f4 = max(norm(A * X4 - B, "cols")) / max(1,max(norm(A * X4 + B, "cols")));
+%!             f5 = max(norm(X5 * A - B.', "cols")) / max(1,max(norm(X5 * A + B.', "cols")));
+%!             f6 = max(norm(X6 * A - B.', "cols")) / max(1,max(norm(X6 * A + B.', "cols")));
 %!             tol = eps^0.5;
 %!             assert_simple(f1 < tol);
 %!             assert_simple(f2 < tol);
 %!             assert_simple(f3 < tol);
 %!             assert_simple(f4 < tol);
+%!             assert_simple(f5 < tol);
+%!             assert_simple(f6 < tol);
 %!           endfor
 %!         endfor
 %!       endfor
