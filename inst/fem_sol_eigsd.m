@@ -14,7 +14,7 @@
 ## along with this program; If not, see <http://www.gnu.org/licenses/>.
 
 ## -*- texinfo -*-
-## @deftypefn {Function File} [@var{U}, @var{lambda}] = fem_sol_eigsd(@var{K}, @var{D}, @var{M}, @var{N}, @var{opt_linsol})
+## @deftypefn {Function File} [@var{U}, @var{lambda}] = fem_sol_eigsd(@var{K}, @var{D}, @var{M}, @var{N}, @var{opt_linsol}, @var{opts})
 ## Solve the general eigenvalue problem (lambda^2 * M + lambda * D + K) * U = 0
 ##
 ## @var{K} @dots{} Assembled stiffness matrix. @var{K} must not be singular
@@ -26,6 +26,8 @@
 ## @var{N} @dots{} Number of modes to compute
 ##
 ## @var{options} @dots{} Options passed to fem_sol_factor
+##
+## @var{opts} @dots{} Options passed to eigs
 ##
 ## @seealso{fem_sol_modal_damped}
 ## @end deftypefn

@@ -33,6 +33,8 @@
 ## @var{options}.symmetric @dots{} Define if @var{A} is a symmetric matrix even if only the
 ##                                 upper or lower triangular part of @var{A} is passed
 ##
+## @var{options}.pre_scaling @dots{} Enable scaling in order to improve the condition number
+##
 ## @var{options}.verbose @dots{} A value greater than zero enables verbose output.
 ##
 ## @var{options}.bind_thread_mode @dots{} Define if thread affinity should used

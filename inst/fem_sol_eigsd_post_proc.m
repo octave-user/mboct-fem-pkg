@@ -33,7 +33,11 @@
 ##
 ## @end deftypefn
 
-function [lambda, f, D, Phi, def] = fem_sol_eigsd_post_proc(mesh, dof_map, lambda, Phi)
+function [lambda, f, D, Phi, def, idx] = fem_sol_eigsd_post_proc(mesh, dof_map, lambda, Phi)
+  if (nargin < 3 || nargout > 6)
+    print_usage();
+  endif
+
   [~, idx] = sortrows([imag(lambda)(:), real(lambda)(:)], [1, 2]);
 
   lambda = lambda(idx);
