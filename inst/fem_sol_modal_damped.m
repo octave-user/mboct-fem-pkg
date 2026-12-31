@@ -14,7 +14,8 @@
 ## along with this program; If not, see <http://www.gnu.org/licenses/>.
 
 ## -*- texinfo -*-
-## @deftypefn {Function File} [@var{sol}, @var{Phi}] = fem_sol_modal_damped(@var{mesh}, @var{dof_map}, @var{mat_ass}, @var{N}, @var{varargin})
+## @deftypefn {Function File} [@var{sol}, @var{Phir}] = fem_sol_modal_damped(@var{mesh}, @var{dof_map}, @var{mat_ass}, @var{N}, @var{varargin})
+## @deftypefnx {} [@var{sol}, @var{Phir}, @var{Phil}] = fem_sol_modal_damped(@dots{})
 ## Compute damped natural frequencies and mode shapes.
 ##
 ## @var{mesh} @dots{} Finite element mesh data structure
@@ -33,12 +34,14 @@
 ##
 ## @var{sol}.f @dots{} undamped natural frequencies
 ##
-## @var{Phi} @dots{} mode shapes
+## @var{Phir} @dots{} right eigenvectors
 ##
-## @seealso{fem_sol_eigsd}
+## @var{Phil} @dots{} left eigenvectors
+##
+## @seealso{fem_sol_eigsd, fem_sol_eigsd2}
 ## @end deftypefn
 
-function [sol, Phi] = fem_sol_modal_damped(mesh, dof_map, mat_ass, N, varargin)
+function [sol, Phir, Phil] = fem_sol_modal_damped(mesh, dof_map, mat_ass, N, varargin)
   if (nargin < 4 || nargout > 3)
     print_usage();
   endif
@@ -48,8 +51,12 @@ function [sol, Phi] = fem_sol_modal_damped(mesh, dof_map, mat_ass, N, varargin)
     otherwise
       error("invalid value for dof_map.domain");
   endswitch
-  
-  [Phi, lambda] = fem_sol_eigsd(mat_ass.K, mat_ass.D, mat_ass.M, N, varargin{:});
 
-  [sol.lambda, sol.f, sol.D, Phi, sol.def] = fem_sol_eigsd_post_proc(mesh, dof_map, lambda, Phi);
-endfunction  
+  if (nargout <= 2)
+    [Phir, lambda] = fem_sol_eigsd(mat_ass.K, mat_ass.D, mat_ass.M, N, varargin{:});
+  else
+    [Phir, Phil, lambda] = fem_sol_eigsd2(mat_ass.K, mat_ass.D, mat_ass.M, N, varargin{:});
+  endif
+
+  [sol.lambda, sol.f, sol.D, Phir, sol.def] = fem_sol_eigsd_post_proc(mesh, dof_map, lambda, Phir);
+endfunction
