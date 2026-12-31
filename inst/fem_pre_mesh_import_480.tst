@@ -16,7 +16,7 @@
 %!   param.t = 30e-3;
 %!   param.dx = 10e-3;
 %!   param.g = 9.81;
-%!   param.num_modes = 10;
+%!   param.num_modes = 4;
 %!   filename = "";
 %!   unwind_protect
 %!     filename = tempname();
@@ -155,7 +155,7 @@
 %!        mat_ass_stat.mesh_info] = fem_ass_matrix(mesh, ...
 %!                                                 dof_map, ...
 %!                                                 [FEM_MAT_STIFFNESS, ... ...
-%!                                                                     FEM_MAT_STIFFNESS_OMEGA, ...
+%!                                                  FEM_MAT_STIFFNESS_OMEGA, ...
 %!                                                  FEM_VEC_LOAD_CONSISTENT, ...
 %!                                                  FEM_SCA_TOT_MASS, ...
 %!                                                  FEM_VEC_INERTIA_M1, ...
@@ -197,12 +197,23 @@
 %!       mat_ass_dyn.K += mat_ass_dyn.KOMEGA;
 %!       mat_ass_dyn.K += mat_ass_dyn.KOMEGADOT;
 %!       mat_ass_dyn.D += mat_ass_dyn.DOMEGA;
-%!       sol_eig = fem_sol_modal_damped(mesh, dof_map, mat_ass_dyn, param.num_modes, opt_sol);
+%!       [sol_eig1, Phir1] = fem_sol_modal_damped(mesh, dof_map, mat_ass_dyn, param.num_modes, opt_sol);
+%!       [sol_eig2, Phir2, Phil2] = fem_sol_modal_damped(mesh, dof_map, mat_ass_dyn, param.num_modes, opt_sol);
+%!       MAC = zeros(numel(sol_eig1.lambda), numel(sol_eig2.lambda));
+%!       for j=1:rows(MAC)
+%!         for k=1:columns(MAC)
+%!           MAC(j, k) = abs(Phir1(:, j)' * Phir2(:, k))^2 / ((Phir1(:, j)' * Phir1(:, j)) * (Phir2(:, k)' * Phir2(:, k)));
+%!         endfor
+%!       endfor
 %!       tol = 2e-2;
 %!       printf("%5.2f\t", fref(i, :));
-%!       printf("%5.2f\t", sol_eig.f((sol_eig.f > 0))(1:2));
+%!       printf("%5.2f\t", sol_eig1.f((sol_eig1.f > 0))(1:2));
+%!       printf("%5.2f\t", sol_eig2.f((sol_eig2.f > 0))(1:2));
+%!       printf("%g\t", max(abs(diag(MAC) - 1)));
 %!       printf("\n");
-%!       assert_simple(sol_eig.f(sol_eig.f > 0)(1:2), fref(i, :), tol * max(fref(i, :)));
+%!       assert_simple(sol_eig1.f(sol_eig1.f > 0)(1:2), fref(i, :), tol * max(fref(i, :)));
+%!       assert_simple(sol_eig2.f(sol_eig2.f > 0)(1:2), fref(i, :), tol * max(fref(i, :)));
+%!       assert_simple(max(abs(diag(MAC) - 1)) < 1e-8);
 %!     endfor
 %!   unwind_protect_cleanup
 %!     if (numel(filename))
