@@ -123,7 +123,8 @@
 %! mat_ass_tot.K += mat_ass_tot.KTAU0 + mat_ass_tot.KOMEGA;
 %! mat_ass_tot.D = mat_ass_tot.DOMEGA;
 %! sol_eig_preload_tot = fem_sol_modal(mesh, dof_map, mat_ass_tot, num_modes);
-%! sol_eig_rot = fem_sol_modal_damped(mesh, dof_map, mat_ass_tot, num_modes);
+%! [sol_eig_rot1, Phir1] = fem_sol_modal_damped(mesh, dof_map, mat_ass_tot, num_modes);
+%! [sol_eig_rot2, Phir2, Phil2] = fem_sol_modal_damped(mesh, dof_map, mat_ass_tot, num_modes);
 %! TAU = zeros(3, 3, rows(sol_stat.stress.taum.iso8), columns(sol_stat.stress.taum.iso8));
 %! for k=1:size(TAU, 4)
 %!   for j=1:size(TAU, 3)
@@ -156,9 +157,19 @@
 %! omegax_pre = sqrt(rho * A * L^4 / (E * I)) * 2 * pi * sol_eig_preload_tot.f;
 %! assert_simple(omegax_pre(1), interp1(mu_ref, omegax_ref_chordwise, mu, "extrap"), 0.3);
 %! assert_simple(omegax_pre(2), interp1(mu_ref, omegax_ref_flapwise, mu, "extrap"), 0.3);
-%! omegax_rot = sqrt(rho * A * L^4 / (E * I)) * 2 * pi * sol_eig_rot.f(find(sol_eig_rot.f >= 0));
-%! assert_simple(omegax_rot(1), interp1(mu_ref, omegax_ref_chordwise, mu, "extrap"), 0.3);
-%! assert_simple(omegax_rot(2), interp1(mu_ref, omegax_ref_flapwise, mu, "extrap"), 0.3);
+%! omegax_rot1 = sqrt(rho * A * L^4 / (E * I)) * 2 * pi * sol_eig_rot1.f(find(sol_eig_rot1.f >= 0));
+%! assert_simple(omegax_rot1(1), interp1(mu_ref, omegax_ref_chordwise, mu, "extrap"), 0.3);
+%! assert_simple(omegax_rot1(2), interp1(mu_ref, omegax_ref_flapwise, mu, "extrap"), 0.3);
+%! omegax_rot2 = sqrt(rho * A * L^4 / (E * I)) * 2 * pi * sol_eig_rot2.f(find(sol_eig_rot2.f >= 0));
+%! assert_simple(omegax_rot2(1), interp1(mu_ref, omegax_ref_chordwise, mu, "extrap"), 0.3);
+%! assert_simple(omegax_rot2(2), interp1(mu_ref, omegax_ref_flapwise, mu, "extrap"), 0.3);
+%! MAC = zeros(numel(sol_eig_rot1.lambda), numel(sol_eig_rot2.lambda));
+%! for j=1:rows(MAC)
+%!   for k=1:columns(MAC)
+%!     MAC(j, k) = abs(Phir1(:, j)' * Phir2(:, k))^2 / ((Phir1(:, j)' * Phir1(:, j)) * (Phir2(:, k)' * Phir2(:, k)));
+%!   endfor
+%! endfor
+%! assert_simple(max(abs(diag(MAC) - 1)) < 1e-6);
 %! catch
 %!   gtest_error = lasterror();
 %!   gtest_fail(gtest_error, evalin("caller", "__file"));
